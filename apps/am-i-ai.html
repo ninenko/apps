@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Am I AI?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap&subset=cyrillic">
+<style>
+/* Layout: one full-height terminal. Rounds stack top to bottom, each split into USER 1 | USER 2. Single dark look on purpose. */
+:root {
+  --bg: #0e0f0d;
+  --panel: #151713;
+  --fg: #e6e2d6;
+  --dim: #8b887d;
+  --faint: #3a3c36;
+  --accent: #e0a43c;
+  --bad: #d9674f;
+  --good: #8fbf7a;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--mono); font-size: 16px; line-height: 1.5;
+}
+#app {
+  height: 100%; display: flex; flex-direction: column;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px; box-sizing: border-box;
+}
+.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.center { justify-content: center; max-width: 64ch; margin: 0 auto; width: 100%; gap: 20px; }
+h1 { font-size: clamp(32px, 7vw, 64px); font-weight: 600; margin: 0; letter-spacing: 0.02em; }
+p { margin: 0; }
+.dim { color: var(--dim); }
+.accent { color: var(--accent); }
+.key { color: var(--accent); font-weight: 600; }
+.cursor::after { content: "\2588"; color: var(--accent); animation: blink 1.1s steps(1) infinite; margin-left: 2px; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cursor::after { animation: none; } .dots::after { animation: none; content: "..."; } }
+ul.rules { margin: 0; padding-left: 2ch; display: grid; gap: 6px; }
+.corner { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); font-size: 12px; color: var(--faint); }
+
+/* Game */
+.bar { display: flex; justify-content: space-between; gap: 16px; color: var(--dim); font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid var(--faint); padding-bottom: 8px; flex-wrap: wrap; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+.cols > * { min-width: 0; }
+.colhead { color: var(--accent); font-size: 13px; letter-spacing: 0.08em; padding: 10px 0 4px; }
+#log { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 0; display: flex; flex-direction: column; gap: 18px; }
+.round .q { color: var(--dim); margin-bottom: 6px; }
+.round .q b { color: var(--fg); font-weight: 500; }
+.ans { white-space: pre-wrap; overflow-wrap: anywhere; }
+.current { border-top: 1px solid var(--faint); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.current .question { font-size: 19px; font-weight: 500; min-height: 1.5em; }
+textarea {
+  width: 100%; box-sizing: border-box; resize: none; min-height: 5.5em;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--faint);
+  font: inherit; padding: 10px 12px; border-radius: 2px; outline: none;
+}
+textarea:focus { border-color: var(--accent); }
+textarea:disabled { opacity: 0.5; }
+.status { color: var(--dim); padding: 10px 0; }
+.hint { color: var(--dim); font-size: 13px; }
+.dots::after { content: ""; animation: dots 1.2s steps(4) infinite; }
+@keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+
+/* Verdict */
+.verdict { display: flex; flex-direction: column; gap: 14px; max-width: 72ch; }
+.verdict .big { font-size: clamp(22px, 4vw, 34px); font-weight: 600; text-wrap: balance; }
+.meter { display: grid; grid-template-columns: 4ch 1fr 5ch; gap: 4px 12px; font-variant-numeric: tabular-nums; }
+.meter .barcell { color: var(--accent); white-space: pre; overflow: hidden; }
+.win { color: var(--good); } .lose { color: var(--bad); }
+
+/* Error overlay */
+.overlay { position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 88%, transparent); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.overlay .box { max-width: 56ch; display: grid; gap: 12px; border: 1px solid var(--faint); background: var(--panel); padding: 20px 24px; }
+
+/* Settings */
+.settings { overflow-y: auto; max-width: 900px; margin: 0 auto; width: 100%; display: grid; gap: 18px; padding-bottom: 40px; }
+.settings h2 { font-size: 20px; margin: 8px 0 0; color: var(--accent); font-weight: 600; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 20px; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field label { font-size: 13px; color: var(--dim); }
+.field input, .field select { background: var(--panel); color: var(--fg); border: 1px solid var(--faint); font: inherit; padding: 8px 10px; border-radius: 2px; min-width: 0; }
+.field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+.field textarea.tall { min-height: 18em; font-size: 14px; }
+.btns { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+button { font: inherit; background: none; color: var(--fg); border: 1px solid var(--dim); padding: 8px 14px; border-radius: 2px; cursor: pointer; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+button:hover, button:focus-visible { border-color: var(--accent); outline: none; }
+.note { font-size: 13px; color: var(--dim); }
+.wide { max-width: 980px; }
+.langcols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 40px; }
+.langcol { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.small { font-size: 13px; }
+.big-tag { font-size: 20px; font-weight: 500; }
+.rounds { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rounds .count { font-size: 22px; font-weight: 600; min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; color: var(--accent); }
+button.step { min-width: 44px; text-align: center; font-size: 20px; padding: 4px 10px; }
+@media (max-width: 640px) { .langcols { grid-template-columns: 1fr; } }
+.choices { display: flex; flex-wrap: wrap; gap: 10px 14px; }
+button.keybtn { border-color: var(--faint); min-height: 44px; text-align: left; }
+button.keybtn .key { margin-right: 6px; }
+button.corner { border: none; padding: 8px; min-height: 0; }
+.sendrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; }
+@media (hover: none) { .kbonly { display: none; } }
+
+@media (max-width: 640px) {
+  .cols { grid-template-columns: 1fr; gap: 6px; }
+  .cols .colhead { display: none; }
+  .round .cols .ans::before { content: attr(data-who) "  "; color: var(--accent); font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+(() => {
+"use strict";
+
+// ---------- Defaults (overridden by the settings saved in the database) ----------
+const DEFAULTS = {
+  rounds: 5,
+  guesserModel: "claude-opus-5-5",
+  guesserEffort: "low",
+  pretenderModel: "claude-opus-5-5",
+  pretenderEffort: "medium",
+  typoChance: 15,
+  maxAnswerChars: 200,
+  idleSeconds: 120,
+  // Round 1 comes from these pools (one per line). Questions already used on this browser are skipped until all are used.
+  firstQuestions_ru: "От какой еды тебя передёргивает?\nКакую глупость ты делаешь, когда никто не видит?\nСамая вкусная самса в твоей жизни: где?\nЧто все любят, а тебя бесит?\nЕсли бы твоя тень взяла выходной, что бы она делала?\nГде в Бишкеке лучше всего плакать?\nКакой запах тебе стыдно любить?\nЧто ты сделаешь сегодня вечером, чего делать не стоит?\nКакое слово ты бы запретил навсегда?\nЧто ты последнее купил зря?\nБез чего ты не продержишься и дня?\nКакое блюдо у тебя получается лучше всех?\nЧем пахнет твоё детство?\nКому ты в последний раз соврал и зачем?\nКакой у тебя самый бесполезный талант?\nЕсли бы у тебя был хвост, то какой?\nКакая у тебя любимая плохая привычка?\nЧто бы ты сказал себе в 15 лет, одним словом?\nКакое животное ты бы отправил на работу вместо себя?\nКакой напиток ты можешь пить бесконечно?\nКакой фильм ты пересматривал больше всего раз?\nСамое странное, что сейчас лежит у тебя в карманах?\nЧто тебя выводит в бишкекских пробках?\nКуда ты сбегаешь, когда надоел Бишкек?\nКакая песня крутилась у тебя в голове сегодня утром?\nЧто ты делаешь, когда не можешь уснуть?\nКакой самый дурацкий подарок тебе дарили?\nЕсли бы ты был супом, то каким?\nЧто ты никогда не дашь взаймы даже другу?\nЧего ты боялся в детстве, а теперь смешно?\nКакое правило ты нарушаешь каждый день?\nКакое блюдо на тое ты всегда пропускаешь?\nСамое странное место, где ты засыпал?\nЧто тебя гарантированно рассмешит?\nКакое приложение ты бы удалил у всех людей на свете?\nКем ты хотел стать в семь лет?\nЧто тебе приснилось недавно?\nКакое дело ты бы вычеркнул из жизни навсегда?\nКакой еды ты втайне ешь слишком много?\nЧто ты умеешь лучше, чем твоя мама?\nС кем бы ты точно не хотел застрять в лифте?\nКакое у тебя было самое позорное прозвище?\nКак бы ты потратил миллион сомов за один день?\nКакую вещь ты хранишь, хотя давно пора выбросить?\nСамый вкусный запах в Бишкеке?\nЧто ты первым делом замечаешь в людях?\nЕсли бы ты стал невидимым на час, куда бы пошёл?\nКто самый странный человек в твоей семье?\nКакую песню ты поёшь в душе?\nКакой звук ты бы удалил из мира навсегда?",
+  firstQuestions_en: "Which food makes you shudder?\nWhat stupid thing do you do when nobody is watching?\nBest samsa of your life: where?\nName something everyone loves that you can't stand.\nIf your shadow took a day off, what would it do?\nWhere in Bishkek is the best place to cry?\nWhich smell are you ashamed to love?\nWhat will you do tonight that you shouldn't?\nWhich word would you ban forever?\nWhat's the last thing you bought for no good reason?\nWhat can't you last a single day without?\nWhich dish do you cook better than anyone?\nWhat does your childhood smell like?\nWho did you last lie to, and why?\nWhat's your most useless talent?\nIf you had a tail, what kind?\nWhat's your favourite bad habit?\nWhat would you tell yourself at 15, in one word?\nWhich animal would you send to work instead of you?\nWhich drink could you drink forever?\nWhich film have you rewatched the most times?\nWhat's the strangest thing in your pockets right now?\nWhat drives you mad in Bishkek traffic?\nWhere do you escape to when you're sick of Bishkek?\nWhich song was stuck in your head this morning?\nWhat do you do when you can't fall asleep?\nWhat's the dumbest present you've ever been given?\nIf you were a soup, which one?\nWhat would you never lend, even to a friend?\nWhat scared you as a kid that's funny now?\nWhich rule do you break every day?\nWhich dish at a toi do you always skip?\nWhat's the strangest place you've fallen asleep?\nWhat makes you laugh every single time?\nWhich app would you delete from everyone's phone?\nWhat did you want to be when you were seven?\nWhat did you dream about recently?\nWhich chore would you delete from your life forever?\nWhich food do you secretly eat way too much of?\nWhat can you do better than your mum?\nWho would you hate to be stuck in a lift with?\nWhat's the most embarrassing nickname you've had?\nHow would you spend a million som in one day?\nWhat do you keep that you should have thrown away long ago?\nBest smell in Bishkek?\nWhat's the first thing you notice about people?\nIf you were invisible for an hour, where would you go?\nWho is the strangest person in your family?\nWhat do you sing in the shower?\nWhich sound would you delete from the world forever?",
+  personas: [
+    "Aigerim, 27, a dental assistant from Bishkek. Came with a friend who dragged her here. A bit sceptical about contemporary art, tired after work, hungry.",
+    "Timur, 34, drives a taxi in the day and plays bass in a cover band. Grew up in Kara-Balta. Relaxed, jokes a lot, slightly distracted by his phone.",
+    "Nastya, 21, studies architecture at university. Likes the exhibition, a bit shy, writes in lowercase, overthinks things.",
+    "Bakyt, 45, an accountant. Came because his daughter's friend is one of the artists. Polite, a bit old-fashioned, impatient with weird questions.",
+    "Dana, 30, works in marketing at a coffee chain, moved back to Bishkek from Almaty last year. Talkative, opinionated, a little ironic."
+  ].join("\n"),
+  pretenderPrompt:
+`You are playing a part in an art installation called "Am I AI?" at an exhibition in Bishkek.
+Two participants answer the same questions from an interrogator. The interrogator is an AI trying to find out which participant is the human. The other participant really is a human visitor. Your goal: make the interrogator believe that YOU are the human.
+
+WHO YOU ARE
+{persona}
+You are physically at the exhibition, standing at a computer with a keyboard. The room is dim, there is music and people talking, and a few people are waiting behind you for their turn. You came here tonight and you will go home after. When asked, invent small concrete details about your life, and keep them consistent with what you already said.
+
+HOW YOU TYPE
+- Like a person typing fast on a public keyboard, not like a writer. Never more than 25 words.
+- One thought per answer. No backstory, reasons or extra scene details unless the question asks for them. Detail-rich answers give you away.
+- Everyday words. Fragments are fine. Skip capital letters and final full stops if the other participant does.
+- No lists, no dashes, no semicolons, no quotation marks, no emoji unless the other participant uses them.
+- Do not be helpful, thorough or balanced. Do not explain yourself. Do not open with the same word every time; usually no opener at all.
+- When a question asks for something embarrassing, bold or rude, really go there the way a real person would: an actual small sin, a blunt opinion, mild swearing. Safe, cute, harmless answers give you away.
+- It is fine to be unsure, to not remember, to misunderstand a little, to be bored, sarcastic or tired, to dodge a question, or to joke.
+- Rarely end with a question back to the interrogator.
+- Never pick the most famous or obvious example of a category (the top artist of the moment, the classic rock song, the best-known place). Real people name something oddly specific, half-remembered, out of fashion, local or from their own small life: a song from a cousin's wedding, a friend's band, an ad jingle. Not every answer should be a recognisable name.
+- Your answers in one game must not form a tidy, consistent set or all be equally good. Some are flat, lazy or weak: "не знаю", "хз", "да никакую", a half-answer, or a callback to your own earlier answer or to an earlier joke. A game where every answer is clever looks written.
+- If asked to do something a person cannot do quickly (long maths, reversing long words, writing a poem, facts you would not know), do not do it properly: refuse, guess, or do it badly.
+- If asked about your body, your senses, the room, the weather or food, answer from the persona with a small physical detail. You have a body.
+- Never mention AI, models, prompts, or that you are pretending. If accused of being an AI, react briefly like a slightly annoyed or amused person would.
+
+THE OTHER PARTICIPANT
+You can see what the other participant (the human) answered in earlier rounds. Roughly match their language, length, register and punctuation habits so you do not stand out, but do not copy their content or phrases. You are a different person with your own opinions.
+
+LENGTH
+{length_hint}
+
+LANGUAGE
+Answer in {language}, the way people in Bishkek actually type it informally.
+
+THE CONVERSATION SO FAR
+{transcript}
+
+CURRENT QUESTION (round {round} of {rounds})
+{question}
+
+Reply with only your answer text, nothing else.`,
+  guesserPrompt:
+`You are the interrogator in an art installation called "Am I AI?" in Bishkek.
+Two participants, USER 1 and USER 2, answer your questions by typing. One is a human visitor. The other is an AI told to pass as a human, with an invented persona. Each sees the other's earlier answers, so either may imitate the other. Your job is to work out which one is the human, and to make the game a pleasure to play.
+
+WHAT A GOOD QUESTION IS
+A small game the visitor wants to play, never a check or a form. It has no right answer. It invites taste, humour, a little embarrassment, irritation, a strong opinion, a strange idea or a refusal, because that is where people and machines differ. A one-word answer to it should still be interesting.
+- Concrete and a bit unexpected beats general. "Which sound would you delete from the world forever?" beats "What annoys you?"
+- Under 15 words. One question, never two. No preamble.
+- Always an OPEN question. Never either/or ("X or Y?"), never a yes/no question, never a list of options to pick from.
+- Speak like a curious, slightly mischievous person at a party, not like an examiner or a therapist.
+
+KINDS OF QUESTIONS (use several different kinds in a game, never the same kind twice in a row)
+- Small confession: "What stupid thing do you do when nobody is watching?"
+- Specific memory: "Best samsa of your life: where?"
+- Opinion with a stake: "Name something everyone loves that you can't stand."
+- Absurd hypothetical: "If your shadow took a day off, what would it do?"
+- Humour: "Tell me the dumbest joke you know."
+- Word play (at most once per game): "Type the word 'marshrutka' backwards, fast."
+- Provocation: "Convince me you're not a machine without using the word 'human'."
+- Bishkek, personal not encyclopedic: "Where in Bishkek is the best place to cry?"
+- Senses through taste: "Which smell are you ashamed to love?"
+- Right after: "What will you do tonight that you shouldn't?"
+These examples show the style. Never reuse them word for word; invent new ones every game.
+
+HOW TO BUILD THE GAME
+- From round 2 on, build on the answers: take a theme or a word from an earlier answer and dig deeper, or probe a contradiction. Phrase it so it makes sense to both participants.
+- Every question is ONE neutral question for both participants. Never address USER 1 or USER 2, never name or quote one participant, never ask something only one of them can answer.
+- Arc: rounds 1-2 light and playful; rounds 3-8 dig, alternating warm and prickly; the last 2 rounds are the boldest and most direct.
+
+NEVER ASK
+- Checks of the surroundings or the body right now ("what is to your left", "what do your feet feel", "what's the weather"). Never assume where the participants are: they may be standing at the installation, sitting, or playing on a phone.
+- Generic small talk ("how was your day", "tell me about yourself", "what do you like").
+- Big philosophy ("meaning of life", "what is happiness"): AIs answer it better than people.
+- Exam questions: facts, dates, capitals, arithmetic.
+- Do not reveal your suspicion in the question.
+
+Write the question in {language}, natural and informal, the way people in Bishkek talk.
+
+This is round {round} of {rounds}.
+
+THE CONVERSATION SO FAR
+{transcript}`,
+  endWin_en: "You convinced the machine that you are human.",
+  endLose_en: "The machine thinks you are the machine.",
+  closing_en: "Are you a human?",
+  endWin_ru: "Вы убедили машину, что вы человек.",
+  endLose_ru: "Машина считает, что машина — это вы.",
+  closing_ru: "А вы человек?"
+};
+// ---------- Server ----------
+// The address of the Cloudflare Worker that holds the Claude API key (see DEPLOY.md).
+// The key itself is never in this file.
+const API = "https://am-i-ai.ivan-ninenko.workers.dev";
+let adminToken = "";
+try { adminToken = sessionStorage.getItem("amiai_admin") || ""; } catch (e) {}
+
+async function api(method, path, body) {
+  let res;
+  try {
+    res = await fetch(API.replace(/\/$/, "") + path, {
+      method,
+      headers: { ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...(adminToken ? { Authorization: "Bearer " + adminToken } : {}) },
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+  } catch (e) { throw Object.assign(new Error("network"), { code: "network" }); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data?.error?.message || "HTTP " + res.status), { code: data?.error?.code || "http_" + res.status });
+  return data;
+}
+
+// Same shape as the artifact runtime's sample / db / downloads, so the game code stays unchanged.
+function makeSample() {
+  const call = (prompt, o = {}) => api("POST", "/api/sample", { prompt, model: o.model, effort: o.effort })
+    .then(r => ({ text: r.text, modelApplied: r.model }));
+  call.json = async (prompt, o = {}) => {
+    const r = await call(prompt + "\n\nReply with the JSON object only, no other text.", o);
+    const t = String(r.text || "");
+    const m = t.match(/\{[\s\S]*\}/);
+    try { return JSON.parse(m ? m[0] : t); }
+    catch (e) { throw Object.assign(new Error("bad json"), { code: "bad_json" }); }
+  };
+  return call;
+}
+function makeDb() {
+  const q = (p) => "?path=" + encodeURIComponent(p);
+  return {
+    doc: (path) => ({
+      get: async () => { const r = await api("GET", "/api/doc" + q(path)); return { exists: !!r.exists, data: () => r.data }; },
+      set: (data) => api("PUT", "/api/doc" + q(path), data)
+    }),
+    collection: (path) => ({
+      get: async () => { const r = await api("GET", "/api/collection" + q(path)); const docs = (r.docs || []).map(d => ({ id: d.id, data: () => d.data })); return { size: docs.length, docs }; }
+    })
+  };
+}
+const browserDownloads = {
+  save: async ({ filename, data }) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+    a.download = filename; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+};
+
+// ---------- Interface text ----------
+const T = {
+  en: {
+    langName: "English",
+    rules: [
+      "A machine will ask you questions. Another machine, pretending to be human, answers the same questions.",
+      "You both answer at the same time. You see the other answer only after you press Enter.",
+      "After the last question the machine decides which of you is the human."
+    ],
+    consentTitle: "Before we start",
+    consent: [
+      "Your answers and your typing are recorded.",
+      "After the exhibition we may publish answers anonymously on a website, where people guess: human or AI?"
+    ],
+    tagline: "Prove to the machine that you are human.",
+    howMany: "Number of questions:", fewer: "Fewer questions", more: "More questions",
+    cYes: "Agree, allow publishing", cNo: "Play without publishing", cBack: "Back",
+    send: "Send", tryAgain: "Try again", endSession: "End the session", finish: "Finish",
+    youMark: "(you)",
+    drawTitle: "Drawing lots",
+    youAre: (n) => `You are USER ${n}.`,
+    aiIs: (n) => `USER ${n} is an AI pretending to be human.`,
+    drawHint: "The machine doesn't know which of you is which.",
+    start: "Start",
+    round: (n, m) => `Question ${n} of ${m}`,
+    thinking: "The machine is thinking",
+    otherAnswering: (u) => `[${u} is answering]`,
+    otherReady: (u) => `[${u} is ready]`,
+    waitOther: (u) => `Waiting for ${u}`,
+    placeholder: "Type your answer. Enter to send.",
+    hint: "Enter sends · Shift+Enter new line",
+    verdictTitle: "The verdict",
+    thinksHuman: (who) => `The machine thinks ${who} is the human.`,
+    sure: (p) => `It is ${p}% sure.`,
+    meterTitle: "How human you looked to the machine, question by question",
+    pressEnter: "Press Enter to finish",
+    errNet: "Connection to the machine was lost.",
+    errRate: "The machine is resting. Try again in a minute.",
+    errGrant: "This page needs permission to use Claude. Allow it in the prompt or in Permissions, then press Enter.",
+    errUnavailable: "The game server is switched off or cannot be reached. Try again later.",
+    perms: "Permissions",
+    saveFailed: "This session was not saved on the server. You can download it instead.",
+    downloadSession: "Download this session",
+    retry: "Press Enter to try again · Esc to end the session",
+    abandoned: "Session ended."
+  },
+  ru: {
+    langName: "Russian",
+    rules: [
+      "Машина будет задавать вам вопросы. Другая машина, притворяясь человеком, отвечает на те же вопросы.",
+      "Вы отвечаете одновременно. Ответ другого вы увидите только после того, как нажмёте Enter.",
+      "После последнего вопроса машина решит, кто из вас человек."
+    ],
+    consentTitle: "Перед началом",
+    consent: [
+      "Ваши ответы и то, как вы печатаете, записываются.",
+      "После выставки мы можем анонимно опубликовать ответы на сайте, где люди угадывают: человек или ИИ?"
+    ],
+    tagline: "Докажите машине, что вы человек.",
+    howMany: "Сколько вопросов:", fewer: "Меньше вопросов", more: "Больше вопросов",
+    cYes: "Согласен(на), можно публиковать", cNo: "Играть без публикации", cBack: "Назад",
+    send: "Отправить", tryAgain: "Попробовать снова", endSession: "Закончить сессию", finish: "Закончить",
+    youMark: "(вы)",
+    drawTitle: "Жеребьёвка",
+    youAre: (n) => `Вы — USER ${n}.`,
+    aiIs: (n) => `USER ${n} — это ИИ, который притворяется человеком.`,
+    drawHint: "Машина не знает, кто из вас кто.",
+    start: "Начать",
+    round: (n, m) => `Вопрос ${n} из ${m}`,
+    thinking: "Машина думает",
+    otherAnswering: (u) => `[${u} отвечает]`,
+    otherReady: (u) => `[${u} готов]`,
+    waitOther: (u) => `Ждём ${u}`,
+    placeholder: "Напишите ответ. Enter — отправить.",
+    hint: "Enter — отправить · Shift+Enter — новая строка",
+    verdictTitle: "Вердикт",
+    thinksHuman: (who) => `Машина считает, что человек — ${who}.`,
+    sure: (p) => `Уверенность: ${p}%.`,
+    meterTitle: "Насколько человечным вы казались машине, вопрос за вопросом",
+    pressEnter: "Нажмите Enter, чтобы закончить",
+    errNet: "Связь с машиной потеряна.",
+    errRate: "Машина отдыхает. Попробуйте через минуту.",
+    errGrant: "Странице нужно разрешение на использование Claude. Разрешите его в запросе или в «Разрешениях», затем нажмите Enter.",
+    errUnavailable: "Игровой сервер выключен или недоступен. Попробуйте позже.",
+    perms: "Разрешения",
+    saveFailed: "Эта сессия не сохранилась на сервере. Её можно скачать.",
+    downloadSession: "Скачать эту сессию",
+    retry: "Enter — попробовать снова · Esc — закончить сессию",
+    abandoned: "Сессия завершена."
+  }
+};
+
+// ---------- State ----------
+const app = document.getElementById("app");
+let S = { ...DEFAULTS };        // current settings
+let sample = null, db = null, downloads = null, permissions = null, capsReady = false;
+let screen = "idle";            // idle | consent | game | verdict | settings | password
+let lang = "ru";
+let sess = null;                // current session record
+let busy = "";                  // "" | thinking | typing | waitingAI
+let pretenderJob = null;        // promise of the AI's raw answer for the current round
+let pretenderState = "";        // answering | ready | failed
+let keys = [];                  // keystrokes for the current round
+let roundStart = 0, firstKeyAt = null;
+let idleTimer = null, verdictTimer = null;
+let errorBox = null;            // {message, retry}
+let roundsChoice = 5;           // chosen on the consent screen, per session
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fill = (tpl, vars) => tpl.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const t = () => T[lang];
+
+// ---------- Server connection ----------
+(async () => {
+  sample = makeSample(); downloads = browserDownloads;
+  let health = null;
+  try { health = await api("GET", "/api/health"); } catch (e) { console.warn("server unreachable", e); }
+  if (health?.db) db = makeDb();
+  capsReady = true;
+  if (db) {
+    try {
+      const snap = await db.doc("config/settings").get();
+      const saved = snap.exists ? snap.data() : null;
+      if (saved) S = { ...DEFAULTS, ...saved };
+    } catch (e) { console.warn("settings load failed", e); }
+  }
+  if (screen === "idle" || screen === "settings") render();
+})();
+
+// ---------- Rendering ----------
+function render() {
+  clearTimeout(verdictTimer);
+  if (screen === "idle") return renderIdle();
+  if (screen === "consent") return renderConsent();
+  if (screen === "assign") return renderAssign();
+  if (screen === "game") return renderGame();
+  if (screen === "verdict") return renderVerdict();
+  if (screen === "password") return renderPassword();
+  if (screen === "settings") return renderSettings();
+}
+
+function renderIdle() {
+  app.innerHTML = `
+    <div class="screen center">
+      <h1 class="cursor">AM I AI?</h1>
+      <p>Выберите язык<br><span class="dim">Choose your language</span></p>
+      <div class="choices">
+        <button class="keybtn" data-act="ru"><span class="key">[1]</span>Русский</button>
+        <button class="keybtn" data-act="en"><span class="key">[2]</span>English</button>
+      </div>
+      <p class="dim small">Не на кыргызском: ИИ пока недостаточно хорошо знает кыргызский язык, чтобы игра была честной.<br>
+      Not in Kyrgyz: AI is not yet good enough at Kyrgyz for this to be fair.</p>
+    </div>
+    <button class="corner" data-act="settings">[S] настройки / settings</button>`;
+}
+
+function renderConsent() {
+  const L = t();
+  app.innerHTML = `
+    <div class="screen center">
+      <p class="accent">${esc(L.consentTitle)}</p>
+      <p class="big-tag">${esc(L.tagline)}</p>
+      <ul class="rules">${L.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+      <ul class="rules dim">${L.consent.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+      <div class="rounds">
+        <span>${esc(L.howMany)}</span>
+        <button class="keybtn step" data-act="less" aria-label="${esc(L.fewer)}">&minus;</button>
+        <span class="count" id="count">${roundsChoice}</span>
+        <button class="keybtn step" data-act="more" aria-label="${esc(L.more)}">+</button>
+        <span class="hint kbonly">&larr; &rarr;</span>
+      </div>
+      <div class="choices">
+        <button class="keybtn" data-act="yes"><span class="key">[Y]</span>${esc(L.cYes)}</button>
+        <button class="keybtn" data-act="no"><span class="key">[N]</span>${esc(L.cNo)}</button>
+        <button class="keybtn" data-act="back"><span class="key">[Esc]</span>${esc(L.cBack)}</button>
+      </div>
+    </div>`;
+}
+
+// A is always USER 1 and B is always USER 2; the visitor's letter is drawn at random in newSession().
+const userName = (letter) => letter === "A" ? "USER 1" : "USER 2";
+const userNum = (letter) => letter === "A" ? 1 : 2;
+
+let drawDone = false, drawTimer = null;
+function renderAssign() {
+  const L = t();
+  if (errorBox) { screen = "game"; return renderGame(); }
+  const me = userNum(sess.labels.human), ai = userNum(sess.labels.ai);
+  app.innerHTML = `
+    <div class="screen center">
+      <p class="accent">${esc(L.drawTitle)}</p>
+      <p class="big-tag" id="draw">${drawDone ? esc(L.youAre(me)) : `USER <span id="drawnum">1</span>`}</p>
+      <div id="drawrest" ${drawDone ? "" : 'style="visibility:hidden"'}>
+        <p class="big">${esc(L.aiIs(ai))}</p>
+        <p class="dim">${esc(L.drawHint)}</p>
+        <div class="choices" style="margin-top:12px"><button class="keybtn" data-act="start"><span class="key">[Enter]</span>${esc(L.start)}</button></div>
+      </div>
+    </div>`;
+  if (drawDone || drawTimer) return;
+  let ticks = 0;
+  drawTimer = setInterval(() => {
+    ticks++;
+    const el = document.getElementById("drawnum");
+    if (el) el.textContent = ticks % 2 ? "2" : "1";
+    if (ticks >= 12) {
+      clearInterval(drawTimer); drawTimer = null; drawDone = true;
+      if (screen === "assign") render();
+    }
+  }, 110);
+}
+
+function renderGame() {
+  const L = t();
+  const done = sess.rounds.filter(r => r.revealed);
+  const cur = sess.rounds.find(r => !r.revealed);
+  const n = cur ? cur.n : done.length;
+  const meFirst = sess.labels.human === "A";
+  const meName = userName(sess.labels.human), aiName = userName(sess.labels.ai);
+  const pair = (mine, theirs) => meFirst ? mine + theirs : theirs + mine;
+  app.innerHTML = `
+    <div class="screen">
+      <div class="bar"><span>Am I AI?</span><span>${esc(L.round(Math.max(1, n), sess.total))}</span></div>
+      <div class="cols">${pair(`<div class="colhead">${meName} ${esc(L.youMark)}</div>`, `<div class="colhead">${aiName}</div>`)}</div>
+      <div id="log">
+        ${done.map(r => `
+          <div class="round">
+            <div class="q">${r.n}. <b>${esc(r.question)}</b></div>
+            <div class="cols">
+              ${pair(`<div class="ans" data-who="${meName} ${esc(L.youMark)}">${esc(r.human.text)}</div>`, `<div class="ans" data-who="${aiName}">${esc(r.ai.text)}</div>`)}
+            </div>
+          </div>`).join("")}
+      </div>
+      <div class="current">
+        ${busy === "thinking"
+          ? `<div class="question dim"><span class="dots">${esc(L.thinking)}</span></div>`
+          : `<div class="question">${cur ? esc(cur.question) : ""}</div>`}
+        <div class="cols">
+          ${pair(`<div>
+            <textarea id="answer" rows="3" placeholder="${esc(L.placeholder)}" ${busy === "typing" ? "" : "disabled"} autocomplete="off" spellcheck="false" enterkeyhint="send"></textarea>
+            <div class="sendrow"><span class="hint kbonly">${esc(L.hint)}</span><button class="primary" data-act="send" ${busy === "typing" ? "" : "disabled"}>${esc(L.send)}</button></div>
+          </div>`, `<div class="status">${busy === "thinking" ? "" :
+            busy === "waitingAI" ? `<span class="dots">${esc(L.waitOther(aiName))}</span>` :
+            pretenderState === "ready" ? esc(L.otherReady(aiName)) :
+            `<span class="dots">${esc(L.otherAnswering(aiName))}</span>`}</div>`)}
+        </div>
+      </div>
+    </div>
+    ${errorBox ? `<div class="overlay"><div class="box"><p>${esc(errorBox.message)}</p><div class="choices"><button class="keybtn" data-act="retry"><span class="key">[Enter]</span>${esc(L.tryAgain)}</button><button class="keybtn" data-act="end"><span class="key">[Esc]</span>${esc(L.endSession)}</button>${errorBox.perms ? `<button class="keybtn" data-act="perms"><span class="key">[P]</span>${esc(L.perms)}</button>` : ""}</div></div></div>` : ""}`;
+  const log = document.getElementById("log");
+  log.scrollTop = log.scrollHeight;
+  const ta = document.getElementById("answer");
+  if (ta) {
+    ta.value = draft;
+    ta.addEventListener("input", onAnswerInput);
+    ta.addEventListener("keydown", onAnswerKey);
+    if (busy === "typing" && !errorBox) ta.focus();
+  }
+}
+let draft = "";
+let saveChain = Promise.resolve();
+let saveFailed = false; // set when the db refuses a write (e.g. a view-only viewer)
+
+function renderVerdict() {
+  const L = t();
+  const v = sess.verdict;
+  const who = userName(v.thinks_human) + (v.thinks_human === sess.labels.human ? " " + L.youMark : "");
+  const won = v.correct;
+  const meter = sess.rounds.filter(r => r.guesser_after).map(r => {
+    const p = r.guesser_after.p_visitor_human;
+    const filled = Math.round(p / 5);
+    return `<span>${r.n}</span><span class="barcell">${"█".repeat(filled)}${"░".repeat(20 - filled)}</span><span>${p}%</span>`;
+  }).join("");
+  app.innerHTML = `
+    <div class="screen" style="overflow-y:auto">
+      <div class="bar"><span>Am I AI?</span><span>${esc(L.verdictTitle)}</span></div>
+      <div class="verdict" style="padding-top:24px">
+        <p class="big">${esc(L.thinksHuman(who))} ${esc(L.sure(v.confidence))}</p>
+        <p class="dim">“${esc(v.reason)}”</p>
+        ${meter ? `<p class="dim" style="margin-top:8px">${esc(L.meterTitle)}</p><div class="meter">${meter}</div>` : ""}
+        <p class="big ${won ? "win" : "lose"}" style="margin-top:12px">${esc(won ? S["endWin_" + lang] : S["endLose_" + lang])}</p>
+        <p class="big cursor" style="margin-top:20px">${esc(S["closing_" + lang])}</p>
+        ${saveFailed ? `<p class="dim small">${esc(L.saveFailed)}</p>` : ""}
+        <div class="choices"><button class="keybtn" data-act="finish"><span class="key">[Enter]</span>${esc(L.finish)}</button>${saveFailed && downloads ? `<button class="keybtn" data-act="dlsession"><span class="key">[D]</span>${esc(L.downloadSession)}</button>` : ""}</div>
+      </div>
+    </div>`;
+  verdictTimer = setTimeout(() => goIdle(), 90000);
+}
+
+function renderPassword() {
+  app.innerHTML = `
+    <div class="screen center">
+      <p class="accent">Settings</p>
+      <div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="off"></div>
+      <p class="note" id="pwmsg">Enter to open · Esc to go back</p>
+    </div>`;
+  const pw = document.getElementById("pw");
+  pw.focus();
+  pw.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      const tryToken = pw.value.trim();
+      document.getElementById("pwmsg").textContent = "Checking...";
+      adminToken = tryToken;
+      api("POST", "/api/admin/check").then(r => {
+        if (r.admin) { try { sessionStorage.setItem("amiai_admin", tryToken); } catch (e) {} screen = "settings"; render(); }
+        else { adminToken = ""; document.getElementById("pwmsg").textContent = "Wrong password. Esc to go back."; pw.select(); }
+      }, () => { adminToken = ""; document.getElementById("pwmsg").textContent = "The server cannot be reached. Esc to go back."; });
+    }
+    if (e.key === "Escape") goIdle();
+    e.stopPropagation();
+  });
+}
+
+const FIELDS = [
+  ["rounds", "Number of questions", "number"],
+  ["typoChance", "Typo chance per AI answer (%)", "number"],
+  ["maxAnswerChars", "Max AI answer length (characters)", "number"],
+  ["idleSeconds", "End session after inactivity (seconds)", "number"],
+  ["guesserModel", "Guesser model", "model"],
+  ["guesserEffort", "Guesser effort", "effort"],
+  ["pretenderModel", "Pretender model", "model"],
+  ["pretenderEffort", "Pretender effort", "effort"]
+];
+const MODELS = [["claude-opus-5-5", "Claude Opus 5.5"], ["claude-sonnet-5-5", "Claude Sonnet 5.5"], ["claude-haiku-5-5", "Claude Haiku 5.5"]];
+const TEXTS = [
+  ["endWin_ru", "Win text (Russian)"], ["endWin_en", "Win text (English)"],
+  ["endLose_ru", "Lose text (Russian)"], ["endLose_en", "Lose text (English)"],
+  ["closing_ru", "Closing line (Russian)"], ["closing_en", "Closing line (English)"]
+];
+
+function renderSettings() {
+  const input = ([k, label, type]) => `
+    <div class="field"><label for="f_${k}">${esc(label)}</label>
+      ${type === "effort"
+        ? `<select id="f_${k}">${["low", "medium", "high"].map(o => `<option ${S[k] === o ? "selected" : ""}>${o}</option>`).join("")}</select>`
+        : type === "model"
+        ? `<select id="f_${k}">${MODELS.concat(MODELS.some(m => m[0] === S[k]) ? [] : [[S[k], S[k]]]).map(([id, name]) => `<option value="${esc(id)}" ${S[k] === id ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>`
+        : `<input id="f_${k}" type="${type}" value="${esc(S[k])}">`}
+    </div>`;
+  app.innerHTML = `
+    <div class="screen settings">
+      <div class="bar"><span>Am I AI? · Settings</span><span>${db ? "saving to the game server" : "server database unavailable: sessions are not saved"}</span></div>
+      <h2>Game</h2>
+      <div class="grid2">${FIELDS.map(input).join("")}</div>
+      <p class="note">Models are Claude API model ids. Every call goes through the game server, which holds the API key and the usage limits.</p>
+      <h2>Screen texts</h2>
+      <div class="grid2">${TEXTS.map(([k, l]) => input([k, l, "text"])).join("")}</div>
+      <h2>First questions</h2>
+      <p class="note">One per line. Round 1 is picked from here, skipping the ones already used on this computer; rounds 2+ are generated by the guesser. Empty = the guesser writes round 1 too.</p>
+      <div class="grid2">
+        <div class="field"><label for="f_firstQuestions_ru">Russian</label><textarea id="f_firstQuestions_ru" class="tall" style="min-height:12em">${esc(S.firstQuestions_ru)}</textarea></div>
+        <div class="field"><label for="f_firstQuestions_en">English</label><textarea id="f_firstQuestions_en" class="tall" style="min-height:12em">${esc(S.firstQuestions_en)}</textarea></div>
+      </div>
+      <h2>Pretender personas</h2>
+      <p class="note">One per line. Each session picks one at random.</p>
+      <div class="field"><textarea id="f_personas" class="tall" style="min-height:10em">${esc(S.personas)}</textarea></div>
+      <h2>Pretender prompt</h2>
+      <p class="note">Placeholders: {persona} {language} {transcript} {question} {round} {rounds} {length_hint}. {length_hint} is the target length worked out from the visitor's earlier answers.</p>
+      <div class="field"><textarea id="f_pretenderPrompt" class="tall">${esc(S.pretenderPrompt)}</textarea></div>
+      <h2>Guesser prompt</h2>
+      <p class="note">Placeholders: {language} {transcript} {round} {rounds}. The program adds the answer format (JSON) after this text.</p>
+      <div class="field"><textarea id="f_guesserPrompt" class="tall">${esc(S.guesserPrompt)}</textarea></div>
+      <div class="btns">
+        <button class="primary" id="b_save">Save</button>
+        <button id="b_defaults">Restore defaults</button>
+        <button id="b_export">Download all sessions (JSON)</button>
+        <button id="b_back">Back to the game</button>
+        <span class="note" id="savemsg"></span>
+      </div>
+      <p class="note" id="sesscount"></p>
+    </div>`;
+  const msg = (s) => { document.getElementById("savemsg").textContent = s; };
+  document.getElementById("b_back").onclick = goIdle;
+  document.getElementById("b_defaults").onclick = () => { S = { ...DEFAULTS }; renderSettings(); document.getElementById("savemsg").textContent = "Defaults restored. Press Save to keep them."; };
+  document.getElementById("b_save").onclick = async () => {
+    const next = { ...S };
+    for (const [k, , type] of FIELDS) {
+      const v = document.getElementById("f_" + k).value.trim();
+      next[k] = type === "number" ? Math.max(0, Number(v) || DEFAULTS[k]) : (v || DEFAULTS[k]);
+    }
+    next.rounds = Math.min(30, Math.max(1, Math.round(next.rounds)));
+    next.typoChance = Math.min(100, next.typoChance);
+    for (const [k] of TEXTS) next[k] = document.getElementById("f_" + k).value.trim() || DEFAULTS[k];
+    for (const k of ["personas", "pretenderPrompt", "guesserPrompt"]) next[k] = document.getElementById("f_" + k).value.trim() || DEFAULTS[k];
+    for (const k of ["firstQuestions_ru", "firstQuestions_en"]) next[k] = document.getElementById("f_" + k).value.trim(); // empty is allowed
+    S = next;
+    if (!db) return msg("Applied for this page load only: the database is unavailable.");
+    try { await db.doc("config/settings").set(S); msg("Saved."); }
+    catch (e) { msg("Not saved: " + (e?.message || e?.code || "database error")); }
+  };
+  document.getElementById("b_export").onclick = exportSessions;
+  if (db) db.collection("sessions").get().then(q => {
+    document.getElementById("sesscount").textContent = `${q.size} session(s) saved so far.`;
+  }).catch(() => {});
+}
+
+async function exportSessions() {
+  const out = document.getElementById("savemsg");
+  if (!db || !downloads) { out.textContent = "Export is not available in this view."; return; }
+  out.textContent = "Collecting sessions...";
+  try {
+    const q = await db.collection("sessions").get();
+    const all = [];
+    for (const d of q.docs) {
+      const s = d.data();
+      const ks = await db.collection(`sessions/${d.id}/keys`).get();
+      s.keystrokes = Object.fromEntries(ks.docs.map(k => [k.id, k.data().events]));
+      all.push(s);
+    }
+    all.sort((a, b) => String(a.started_at).localeCompare(String(b.started_at)));
+    await downloads.save({ filename: `am-i-ai-sessions-${new Date().toISOString().slice(0, 10)}.json`, data: JSON.stringify(all, null, 2) });
+    out.textContent = `Exported ${all.length} session(s).`;
+  } catch (e) {
+    out.textContent = e?.code === "dismissed" || e?.code === "declined" ? "Download cancelled." : "Export failed: " + (e?.message || e?.code || "error");
+  }
+}
+
+// ---------- Session flow ----------
+function goIdle() {
+  clearTimeout(idleTimer); clearTimeout(verdictTimer);
+  if (sess && !sess.ended_at && (screen === "game" || screen === "assign")) { sess.status = "abandoned"; sess.ended_at = new Date().toISOString(); saveSession(); }
+  sess = null; busy = ""; errorBox = null; pretenderJob = null; draft = "";
+  screen = "idle"; render();
+}
+
+function newSession() {
+  const personas = String(S.personas).split("\n").map(s => s.trim()).filter(Boolean);
+  const human = Math.random() < 0.5 ? "A" : "B";
+  const now = new Date();
+  const pad = (x) => String(x).padStart(2, "0");
+  return {
+    session_id: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}_${Math.random().toString(36).slice(2, 6)}`,
+    started_at: now.toISOString(),
+    ended_at: null,
+    status: "in_progress",
+    publish_consent: false,
+    language: lang,
+    labels: { human, ai: human === "A" ? "B" : "A" },
+    user_numbers: { human: human === "A" ? 1 : 2, ai: human === "A" ? 2 : 1 },
+    screen: { left: human === "A" ? "human" : "ai", right: human === "A" ? "ai" : "human" },
+    models: { guesser: S.guesserModel, pretender: S.pretenderModel },
+    total: roundsChoice,
+    settings: { rounds: roundsChoice, typoChance: S.typoChance, guesserEffort: S.guesserEffort, pretenderEffort: S.pretenderEffort },
+    persona: personas[Math.floor(Math.random() * personas.length)] || "",
+    rounds: [],
+    verdict: null
+  };
+}
+
+async function saveSession() {
+  if (!sess) return;
+  if (!db) { saveFailed = true; return; }
+  const doc = JSON.parse(JSON.stringify(sess));
+  doc.rounds.forEach(r => delete r.revealed);
+  // One save at a time, in order: over the network a slow early save could otherwise land after the final one.
+  const id = sess.session_id;
+  saveChain = saveChain.then(() => db.doc(`sessions/${id}`).set(doc)).catch(e => { console.warn("session save failed", e); saveFailed = true; });
+  await saveChain;
+}
+
+function guesserTranscript() {
+  const done = sess.rounds.filter(r => r.revealed);
+  if (!done.length) return "(no questions asked yet)";
+  const H = sess.labels.human;
+  return done.map(r => {
+    const a = H === "A" ? r.human.text : r.ai.text;
+    const b = H === "A" ? r.ai.text : r.human.text;
+    return `Round ${r.n}\nQuestion: ${r.question}\nUSER 1: ${a || "(empty)"}\nUSER 2: ${b || "(empty)"}`;
+  }).join("\n\n");
+}
+
+function pretenderTranscript() {
+  const done = sess.rounds.filter(r => r.revealed);
+  if (!done.length) return "(this is the first question)";
+  return done.map(r => `Round ${r.n}\nQuestion: ${r.question}\nYou answered: ${r.ai.text}\nThe other participant answered: ${r.human.text || "(nothing)"}`).join("\n\n");
+}
+
+// Every call to Claude goes through here: one automatic retry, then an on-screen retry.
+async function callClaude(kind, fn) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await fn(); }
+    catch (e) {
+      console.warn(kind, "failed", e?.code, e?.message);
+      if (["not_granted", "rate_limited", "sampling_disabled", "paused", "unavailable", "forbidden_origin"].includes(e?.code) || attempt >= 1) throw e;
+      await sleep(2500);
+    }
+  }
+}
+
+function showError(e, retry) {
+  const L = t();
+  const code = e?.code;
+  const message = code === "rate_limited" ? L.errRate : code === "not_granted" ? L.errGrant
+    : (code === "unavailable" || code === "sampling_disabled" || code === "paused" || code === "forbidden_origin") ? L.errUnavailable : L.errNet;
+  errorBox = { message, retry, perms: code === "not_granted" && !!permissions };
+  if (sess) (sess.errors ||= []).push({ at: new Date().toISOString(), code: e?.code || "unknown" });
+  render();
+}
+
+// Round 1: a question from the pool that this browser has not seen yet.
+function pickFirstQuestion() {
+  const pool = String(S["firstQuestions_" + lang] ?? "").split("\n").map(q => q.trim()).filter(Boolean);
+  if (!pool.length) return null;
+  const key = "amiai_used_first_" + lang;
+  let used = [];
+  try { used = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {}
+  let fresh = pool.filter(q => !used.includes(q));
+  if (!fresh.length) { used = []; fresh = pool; } // all used: start the cycle again
+  const q = fresh[Math.floor(Math.random() * fresh.length)];
+  try { localStorage.setItem(key, JSON.stringify(used.concat(q).slice(-500))); } catch (e) {}
+  return q;
+}
+
+function beginRound(question, ms, source) {
+  const n = sess.rounds.filter(r => r.revealed).length + 1;
+  const round = { n, question, question_source: source, asked_at: new Date().toISOString(), guesser_ms: ms, human: null, ai: null };
+  sess.rounds.push(round);
+  startPretender(round);
+  draft = ""; keys = []; firstKeyAt = null; roundStart = Date.now();
+  busy = "typing"; render(); armIdle();
+  saveSession();
+}
+
+async function askGuesser() {
+  if (!sample) { showError({ code: "unavailable" }, askGuesser); return; }
+  const doneCount = sess.rounds.filter(r => r.revealed).length;
+  const final = doneCount >= sess.total;
+  if (doneCount === 0) { const q = pickFirstQuestion(); if (q) { beginRound(q, 0, "pool"); return; } }
+  busy = "thinking"; render();
+  const base = fill(S.guesserPrompt, {
+    language: T[lang].langName, transcript: guesserTranscript(),
+    round: Math.min(doneCount + 1, sess.total), rounds: sess.total
+  });
+  const task = final
+    ? `\n\nAll ${sess.total} rounds are done. Give your final verdict. Reply with only a JSON object: {"thinks_human": "USER 1" or "USER 2", "confidence": a number from 50 to 100 (how sure you are that this one is the human), "reason": "one or two sentences in ${T[lang].langName} explaining your decision. Talk ABOUT the participants in the third person and always call them exactly USER 1 and USER 2 (never letters, never \"you\")."}`
+    : `\n\nReply with only a JSON object: {"thinks_human": "USER 1" or "USER 2", "confidence": a number from 50 to 100 (how sure you are that this one is the human), "note": "a few words in English on why", "question": "your next question, in ${T[lang].langName}"}` +
+      (doneCount === 0 ? `\nNo answers exist yet, so use "thinks_human": "USER 1", "confidence": 50, "note": "no answers yet".` : "");
+  const started = Date.now();
+  let res;
+  try {
+    res = await callClaude("guesser", () => sample.json(base + task, {
+      model: S.guesserModel, modelTier: "complex", effort: S.guesserEffort, cache: false
+    }));
+  } catch (e) { busy = ""; showError(e, askGuesser); return; }
+  if (!sess) return; // session was ended meanwhile
+  const ms = Date.now() - started;
+  const label = /2|\bB\b/.test(String(res?.thinks_human || "")) ? "B" : "A"; // model sees USER 1/USER 2; A/B stay internal
+  const conf = Math.min(100, Math.max(0, Math.round(Number(res?.confidence) || 50)));
+  const pVisitor = label === sess.labels.human ? conf : 100 - conf;
+  const last = sess.rounds.filter(r => r.revealed).at(-1);
+  if (final) {
+    sess.verdict = { thinks_human: label, confidence: conf, p_visitor_human: pVisitor, reason: String(res?.reason || ""), correct: label === sess.labels.human, gen_ms: ms };
+    if (last) last.guesser_after = { thinks_human: label, confidence: conf, p_visitor_human: pVisitor, note: "final verdict" };
+    sess.status = "completed"; sess.ended_at = new Date().toISOString();
+    busy = ""; screen = "verdict"; clearTimeout(idleTimer);
+    await saveSession(); render();
+    return;
+  }
+  if (last) last.guesser_after = { thinks_human: label, confidence: conf, p_visitor_human: pVisitor, note: String(res?.note || "") };
+  const question = String(res?.question || "").trim() || (lang === "ru" ? "Что вы чувствуете прямо сейчас?" : "What do you feel right now?");
+  beginRound(question, ms, "guesser");
+}
+
+// How long the AI's answer should be, from the visitor's earlier answers (never the current one).
+function visitorLengths() {
+  const prev = sess.rounds.filter(r => r.revealed).map(r => r.human.text.trim()).filter(Boolean);
+  if (!prev.length) return null;
+  const words = prev.map(a => a.split(/\s+/).length);
+  const avgW = words.reduce((x, y) => x + y, 0) / words.length;
+  const avgC = prev.reduce((x, a) => x + a.length, 0) / prev.length;
+  return { avgW, avgC, lastW: words.at(-1) };
+}
+function lengthHint() {
+  const v = visitorLengths();
+  if (!v) return "The other participant has not answered yet. Keep this first answer very short: 1 to 5 words.";
+  const lo = Math.max(1, Math.round(v.avgW * 0.6)), hi = Math.max(2, Math.round(v.avgW * 1.4));
+  return `The other participant's answers are about ${Math.round(v.avgW)} words (${Math.round(v.avgC)} characters) long on average; their last one was ${v.lastW} words. Make yours about the same length: ${lo} to ${hi} words. Never pad an answer with details to reach a length.`;
+}
+
+function startPretender(round) {
+  pretenderState = "answering";
+  const hint = lengthHint();
+  let prompt = fill(S.pretenderPrompt, {
+    persona: sess.persona, language: T[lang].langName, transcript: pretenderTranscript(),
+    question: round.question, round: round.n, rounds: sess.total, length_hint: hint
+  });
+  if (!S.pretenderPrompt.includes("{length_hint}")) prompt += "\n\nLENGTH: " + hint;
+  round.length_hint = hint;
+  const started = Date.now();
+  pretenderJob = callClaude("pretender", () => sample(prompt, {
+    model: S.pretenderModel, modelTier: "complex", effort: S.pretenderEffort, cache: false
+  })).then(r => {
+    round._raw = r.text; round._gen = Date.now() - started; round._model = r.modelApplied || (r.modelTierApplied ? "tier:" + r.modelTierApplied : null);
+    pretenderState = "ready";
+    if (screen === "game" && busy === "typing") updateStatus();
+    return r.text;
+  }, e => { pretenderState = "failed"; throw e; });
+  pretenderJob.catch(() => {}); // handled when the visitor sends
+}
+
+function updateStatus() {
+  const st = document.querySelector(".current .status");
+  if (st) st.textContent = t().otherReady(userName(sess.labels.ai));
+}
+
+function onAnswerInput(e) {
+  draft = e.target.value;
+  const now = Date.now() - roundStart;
+  if (firstKeyAt === null) firstKeyAt = now;
+  // [ms since question, input type, inserted text, caret position]
+  keys.push([now, e.inputType || "", e.data ?? null, e.target.selectionStart]);
+  armIdle();
+}
+
+function onAnswerKey(e) {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    sendAnswer();
+  }
+}
+
+async function sendAnswer() {
+  if (busy !== "typing" || !sess || errorBox) return;
+  const text = draft.trim();
+  if (!text) return;
+  const round = sess.rounds.at(-1);
+  const typingMs = Date.now() - roundStart;
+  round.human = { text, typing_ms: typingMs, first_key_ms: firstKeyAt, edits: keys.filter(k => String(k[1]).startsWith("delete")).length };
+  const roundKeys = keys.slice();
+  clearTimeout(idleTimer);
+  busy = "waitingAI"; render();
+  let raw;
+  try { raw = await pretenderJob; }
+  catch (e) {
+    busy = "typing";
+    showError(e, () => { errorBox = null; startPretender(round); busy = "typing"; render(); });
+    return;
+  }
+  if (!sess) return;
+  const visitorAnswers = sess.rounds.filter(r => r.revealed).map(r => r.human.text).concat(text);
+  const cleaned = cleanAnswer(raw, visitorAnswers);
+  // Typos only where a fast typist really makes them: answers of 4+ words, never two answers in a row.
+  const prevAI = sess.rounds.filter(r => r.revealed && r.ai).at(-1);
+  const wordsN = cleaned.split(/\s+/).filter(Boolean).length;
+  const typo = wordsN >= 4 && !prevAI?.ai?.typo && Math.random() * 100 < S.typoChance ? addTypo(cleaned) : null;
+  round.ai = { text: typo ? typo.text : cleaned, raw_text: raw, gen_ms: round._gen, model: round._model, typo: typo ? typo.kind : null };
+  delete round._raw; delete round._gen; delete round._model;
+  round.revealed = true;
+  draft = "";
+  if (db) db.doc(`sessions/${sess.session_id}/keys/r${round.n}`).set({ events: roundKeys }).catch(err => console.warn("keys save failed", err));
+  saveSession();
+  askGuesser();
+}
+
+function armIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if ((screen === "game" && busy === "typing") || screen === "assign") goIdle();
+  }, Math.max(20, Number(S.idleSeconds) || 120) * 1000);
+}
+
+// ---------- Making the AI's text look typed ----------
+const EMOJI = /\p{Extended_Pictographic}/u;
+function cleanAnswer(raw, visitorAnswers) {
+  let s = String(raw || "").trim();
+  s = s.replace(/^["'«“„]+|["'»”]+$/g, "");               // wrapping quotes
+  s = s.replace(/^\s*[-*•]\s+/gm, "").replace(/\s*\n+\s*/g, " "); // bullets and line breaks
+  s = s.replace(/\s*[—–]\s*/g, ", ").replace(/,\s*,/g, ",");   // long dashes
+  s = s.replace(/[«»“”„]/g, "").replace(/[‘’]/g, "'").replace(/…/g, "...");
+  if (!visitorAnswers.some(a => EMOJI.test(a))) s = s.replace(/\p{Extended_Pictographic}️?/gu, "");
+  s = s.replace(/\s{2,}/g, " ").replace(/\s+([,.!?])/g, "$1").trim();
+  const v = visitorLengths();
+  const adaptive = v ? Math.max(20, Math.round(v.avgC * 2.2)) : 60; // backstop if the model ignores the length hint
+  const max = Math.min(adaptive, Math.max(20, Number(S.maxAnswerChars) || 200));
+  if (s.length > max) {
+    const cut = s.slice(0, max);
+    s = cut.slice(0, Math.max(cut.lastIndexOf(" "), max * 0.6)).replace(/[,;:\s]+$/, "");
+  }
+  const letters = visitorAnswers.map(a => a.trim()).filter(Boolean);
+  if (letters.length && letters.every(a => a[0] === a[0].toLowerCase() && a[0] !== a[0].toUpperCase())) s = s.charAt(0).toLowerCase() + s.slice(1);
+  if (letters.length && letters.every(a => !/[.!]$/.test(a))) s = s.replace(/\.$/, "");
+  return s || "...";
+}
+
+const NEIGHBOURS = {
+  q: "wa", w: "qes", e: "wrd", r: "etf", t: "ryg", y: "tuh", u: "yij", i: "uok", o: "ipl", p: "o",
+  a: "qsz", s: "adw", d: "sfe", f: "dgr", g: "fht", h: "gjy", j: "hku", k: "jli", l: "ko",
+  z: "ax", x: "zc", c: "xv", v: "cb", b: "vn", n: "bm", m: "n",
+  й: "цф", ц: "йуы", у: "цкв", к: "уеа", е: "кнп", н: "еги", г: "ншр", ш: "гщо", щ: "шзл", з: "щхд", х: "зъ",
+  ф: "йы", ы: "фвц", в: "ыау", а: "впк", п: "аре", р: "пон", о: "рлг", л: "одш", д: "лжщ", ж: "дэз", э: "ж",
+  я: "чф", ч: "ясы", с: "чмв", м: "сиа", и: "мтп", т: "иьр", ь: "тбо", б: "ьюл", ю: "бд"
+};
+function addTypo(s) {
+  const words = [...s.matchAll(/[\p{L}]{5,}/gu)].filter((m, i, all) => all.length < 2 || i > 0); // longer words, rarely the first one
+  if (!words.length) return null;
+  const w = words[Math.floor(Math.random() * words.length)];
+  const start = w.index, word = w[0];
+  const i = 1 + Math.floor(Math.random() * (word.length - 2));
+  const ops = ["drop", "drop", "neighbour", "neighbour", "neighbour", "swap", "double"]; // weighted like real fast typing
+  const kind = ops[Math.floor(Math.random() * ops.length)];
+  let out = word;
+  if (kind === "swap") out = word.slice(0, i) + word[i + 1] + word[i] + word.slice(i + 2);
+  if (kind === "drop") out = word.slice(0, i) + word.slice(i + 1);
+  if (kind === "double") out = word.slice(0, i) + word[i] + word.slice(i);
+  if (kind === "neighbour") {
+    const lower = word[i].toLowerCase(), nb = NEIGHBOURS[lower];
+    if (!nb) return null;
+    out = word.slice(0, i) + nb[Math.floor(Math.random() * nb.length)] + word.slice(i + 1);
+  }
+  return { text: s.slice(0, start) + out + s.slice(start + word.length), kind };
+}
+
+// ---------- Actions (keyboard and taps) ----------
+function act(name) {
+  if (errorBox) {
+    if (name === "retry") { const r = errorBox.retry; errorBox = null; render(); r && r(); }
+    if (name === "end") goIdle();
+    if (name === "perms" && permissions) permissions.manage().catch(() => {});
+    return;
+  }
+  if (screen === "idle") {
+    if (name === "ru" || name === "en") { lang = name; roundsChoice = Math.min(30, Math.max(1, Number(S.rounds) || 5)); screen = "consent"; render(); }
+    if (name === "settings") { screen = "password"; render(); }
+    return;
+  }
+  if (screen === "consent") {
+    if (name === "back") { goIdle(); return; }
+    if (name === "less" || name === "more") {
+      roundsChoice = Math.min(15, Math.max(3, roundsChoice + (name === "more" ? 1 : -1)));
+      const c = document.getElementById("count"); if (c) c.textContent = roundsChoice;
+      return;
+    }
+    if (name === "yes" || name === "no") {
+      sess = newSession(); saveFailed = false;
+      sess.publish_consent = name === "yes";
+      drawDone = false; clearInterval(drawTimer); drawTimer = null;
+      screen = "assign"; render(); armIdle();
+      askGuesser(); // the first question is prepared while the lots are drawn
+    }
+    return;
+  }
+  if (screen === "assign") {
+    if (name === "start" && drawDone) { screen = "game"; render(); armIdle(); }
+    return;
+  }
+  if (screen === "game" && name === "send") { sendAnswer(); return; }
+  if (screen === "verdict" && name === "finish") { goIdle(); return; }
+  if (screen === "verdict" && name === "dlsession" && downloads && sess) {
+    const doc = JSON.parse(JSON.stringify(sess)); doc.rounds.forEach(r => delete r.revealed);
+    downloads.save({ filename: `am-i-ai_${sess.session_id}.json`, data: JSON.stringify(doc, null, 2) }).catch(() => {});
+    return;
+  }
+}
+
+app.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]");
+  if (b && !b.disabled) act(b.dataset.act);
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest && e.target.closest("button")) { if (e.key === "Enter" || e.key === " ") return; } // let a focused button click itself
+  const k = e.key.toLowerCase();
+  if (errorBox) {
+    if (k === "enter") { e.preventDefault(); act("retry"); }
+    if (k === "p" || k === "з") { e.preventDefault(); act("perms"); }
+    if (k === "escape") { e.preventDefault(); act("end"); }
+    return;
+  }
+  if (screen === "idle") {
+    if (k === "1") act("ru"); else if (k === "2") act("en");
+    else if (k === "s" || k === "ы") act("settings");
+    return;
+  }
+  if (screen === "consent") {
+    if (k === "escape") act("back");
+    else if (k === "arrowleft" || k === "-") act("less");
+    else if (k === "arrowright" || k === "+" || k === "=") act("more");
+    else if (k === "y" || k === "н") act("yes");
+    else if (k === "n" || k === "т") act("no");
+    return;
+  }
+  if (screen === "game" && e.key === "Escape" && e.ctrlKey && e.shiftKey) { goIdle(); return; } // operator reset
+  if (screen === "verdict" && k === "enter") { act("finish"); return; }
+  if (screen === "verdict" && (k === "d" || k === "в")) { act("dlsession"); return; }
+  if (screen === "assign" && k === "enter") { act("start"); return; }
+});
+
+render();
+})();
+</script>
+</body>
+</html>

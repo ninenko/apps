@@ -76,6 +76,7 @@ HTML public/
 | sector-explorer.html | https://ninenko.github.io/apps/apps/sector-explorer.html |
 | phishing-trainer.html | https://ninenko.github.io/apps/apps/phishing-trainer.html |
 | telegram-contest.html | https://ninenko.github.io/apps/apps/telegram-contest.html |
+| am-i-ai.html | https://ninenko.github.io/apps/apps/am-i-ai.html |
 
 ### Лекции и слайды
 
