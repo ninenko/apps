@@ -330,7 +330,11 @@ const T = {
     saveFailed: "This session was not saved on the server. You can download it instead.",
     downloadSession: "Download this session",
     retry: "Press Enter to try again · Esc to end the session",
-    abandoned: "Session ended."
+    abandoned: "Session ended.",
+    outTitle: "The AI is out of tokens.",
+    outWin: "Human wins... for now.",
+    outNote: "The bar is open to anyone who breathes. The machines will be back tomorrow.",
+    outBack: "Back to the start"
   },
   ru: {
     langName: "Russian",
@@ -374,7 +378,11 @@ const T = {
     saveFailed: "Эта сессия не сохранилась на сервере. Её можно скачать.",
     downloadSession: "Скачать эту сессию",
     retry: "Enter — попробовать снова · Esc — закончить сессию",
-    abandoned: "Сессия завершена."
+    abandoned: "Сессия завершена.",
+    outTitle: "У ИИ кончились токены.",
+    outWin: "Человек победил... пока что.",
+    outNote: "Бар открыт для всех, кто дышит. Машины вернутся завтра.",
+    outBack: "В начало"
   }
 };
 
@@ -391,6 +399,7 @@ let pretenderState = "";        // answering | ready | failed
 let keys = [];                  // keystrokes for the current round
 let roundStart = 0, firstKeyAt = null;
 let idleTimer = null, verdictTimer = null;
+let serverPaused = false, outShownAt = 0;       // the server says the game is switched off
 let errorBox = null;            // {message, retry}
 let roundsChoice = 5;           // chosen on the consent screen, per session
 
@@ -405,6 +414,7 @@ const t = () => T[lang];
   let health = null;
   try { health = await api("GET", "/api/health"); } catch (e) { console.warn("server unreachable", e); }
   if (health?.db) db = makeDb();
+  serverPaused = !!health?.paused;
   capsReady = true;
   if (db) {
     try {
@@ -429,6 +439,7 @@ function render() {
   if (screen === "verdict") return renderVerdict();
   if (screen === "password") return renderPassword();
   if (screen === "settings") return renderSettings();
+  if (screen === "out") return renderOut();
 }
 
 function renderIdle() {
@@ -773,15 +784,36 @@ async function callClaude(kind, fn) {
     try { return await fn(); }
     catch (e) {
       console.warn(kind, "failed", e?.code, e?.message);
-      if (["not_granted", "rate_limited", "sampling_disabled", "paused", "unavailable", "forbidden_origin"].includes(e?.code) || attempt >= 1) throw e;
+      if (["not_granted", "rate_limited", "sampling_disabled", "paused", "out_of_tokens", "unavailable", "forbidden_origin"].includes(e?.code) || attempt >= 1) throw e;
       await sleep(2500);
     }
   }
 }
 
+// Out of budget (daily cap, spend limit, credits) or switched off: a screen of its own, not an error box.
+function renderOut() {
+  const L = t();
+  app.innerHTML = `
+    <div class="screen center">
+      <h1 class="cursor">${esc(L.outTitle)}</h1>
+      <p class="big-tag win">${esc(L.outWin)}</p>
+      <p class="dim">${esc(L.outNote)}</p>
+      <div class="choices"><button class="keybtn" data-act="outback"><span class="key">[Enter]</span>${esc(L.outBack)}</button></div>
+    </div>`;
+  clearTimeout(verdictTimer);
+  verdictTimer = setTimeout(() => { if (screen === "out") goIdle(); }, 60000);
+}
+function showOut() {
+  clearTimeout(idleTimer); clearInterval(drawTimer); drawTimer = null;
+  if (sess && !sess.ended_at) { sess.status = "out_of_tokens"; sess.ended_at = new Date().toISOString(); saveSession(); }
+  sess = null; busy = ""; errorBox = null; pretenderJob = null; draft = "";
+  outShownAt = Date.now(); screen = "out"; render();
+}
+
 function showError(e, retry) {
   const L = t();
   const code = e?.code;
+  if (code === "out_of_tokens" || code === "paused") { if (sess) (sess.errors ||= []).push({ at: new Date().toISOString(), code }); showOut(); return; }
   const message = code === "rate_limited" ? L.errRate : code === "not_granted" ? L.errGrant
     : (code === "unavailable" || code === "sampling_disabled" || code === "paused" || code === "forbidden_origin") ? L.errUnavailable : L.errNet;
   errorBox = { message, retry, perms: code === "not_granted" && !!permissions };
@@ -1011,6 +1043,7 @@ function act(name) {
     return;
   }
   if (screen === "idle") {
+    if ((name === "ru" || name === "en") && serverPaused) { lang = name; showOut(); return; }
     if (name === "ru" || name === "en") { lang = name; roundsChoice = Math.min(30, Math.max(1, Number(S.rounds) || 5)); screen = "consent"; render(); }
     if (name === "settings") { screen = "password"; render(); }
     return;
@@ -1037,6 +1070,7 @@ function act(name) {
   }
   if (screen === "game" && name === "send") { sendAnswer(); return; }
   if (screen === "verdict" && name === "finish") { goIdle(); return; }
+  if (screen === "out" && name === "outback") { goIdle(); return; }
   if (screen === "verdict" && name === "dlsession" && downloads && sess) {
     const doc = JSON.parse(JSON.stringify(sess)); doc.rounds.forEach(r => delete r.revealed);
     downloads.save({ filename: `am-i-ai_${sess.session_id}.json`, data: JSON.stringify(doc, null, 2) }).catch(() => {});
@@ -1072,6 +1106,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (screen === "game" && e.key === "Escape" && e.ctrlKey && e.shiftKey) { goIdle(); return; } // operator reset
   if (screen === "verdict" && k === "enter") { act("finish"); return; }
+  if (screen === "out" && (k === "enter" || k === "escape") && Date.now() - outShownAt > 1500) { act("outback"); return; } // ignore the Enter that sent the last answer
   if (screen === "verdict" && (k === "d" || k === "в")) { act("dlsession"); return; }
   if (screen === "assign" && k === "enter") { act("start"); return; }
 });
