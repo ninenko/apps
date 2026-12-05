@@ -298,11 +298,11 @@ const T = {
     consentTitle: "Before we start",
     consent: [
       "Your answers and your typing are recorded.",
-      "After the exhibition we may publish answers anonymously on a website, where people guess: human or AI?"
+      "By starting the game you agree that the project may use your answers in any way, for example publish them anonymously on a website where people guess: human or AI?"
     ],
     tagline: "Prove to the machine that you are human.",
     howMany: "Number of questions:", fewer: "Fewer questions", more: "More questions",
-    cYes: "Agree, allow publishing", cNo: "Play without publishing", cBack: "Back",
+    cYes: "Start", cBack: "Back",
     send: "Send", tryAgain: "Try again", endSession: "End the session", finish: "Finish",
     youMark: "(you)",
     drawTitle: "Drawing lots",
@@ -342,11 +342,11 @@ const T = {
     consentTitle: "Перед началом",
     consent: [
       "Ваши ответы и то, как вы печатаете, записываются.",
-      "После выставки мы можем анонимно опубликовать ответы на сайте, где люди угадывают: человек или ИИ?"
+      "Начиная игру, вы соглашаетесь, что проект может использовать ваши ответы любым образом, например анонимно опубликовать их на сайте, где люди угадывают: человек или ИИ?"
     ],
     tagline: "Докажите машине, что вы человек.",
     howMany: "Сколько вопросов:", fewer: "Меньше вопросов", more: "Больше вопросов",
-    cYes: "Согласен(на), можно публиковать", cNo: "Играть без публикации", cBack: "Назад",
+    cYes: "Начать", cBack: "Назад",
     send: "Отправить", tryAgain: "Попробовать снова", endSession: "Закончить сессию", finish: "Закончить",
     youMark: "(вы)",
     drawTitle: "Жеребьёвка",
@@ -459,8 +459,7 @@ function renderConsent() {
         <span class="hint kbonly">&larr; &rarr;</span>
       </div>
       <div class="choices">
-        <button class="keybtn" data-act="yes"><span class="key">[Y]</span>${esc(L.cYes)}</button>
-        <button class="keybtn" data-act="no"><span class="key">[N]</span>${esc(L.cNo)}</button>
+        <button class="keybtn" data-act="yes"><span class="key">[Enter]</span>${esc(L.cYes)}</button>
         <button class="keybtn" data-act="back"><span class="key">[Esc]</span>${esc(L.cBack)}</button>
       </div>
     </div>`;
@@ -1018,9 +1017,9 @@ function act(name) {
       const c = document.getElementById("count"); if (c) c.textContent = roundsChoice;
       return;
     }
-    if (name === "yes" || name === "no") {
+    if (name === "yes") {
       sess = newSession(); saveFailed = false;
-      sess.publish_consent = name === "yes";
+      sess.publish_consent = true; // no opt-out: starting the game means agreeing (notice shown on this screen)
       drawDone = false; clearInterval(drawTimer); drawTimer = null;
       screen = "assign"; render(); armIdle();
       askGuesser(); // the first question is prepared while the lots are drawn
@@ -1063,8 +1062,7 @@ document.addEventListener("keydown", (e) => {
     if (k === "escape") act("back");
     else if (k === "arrowleft" || k === "-") act("less");
     else if (k === "arrowright" || k === "+" || k === "=") act("more");
-    else if (k === "y" || k === "н") act("yes");
-    else if (k === "n" || k === "т") act("no");
+    else if (k === "enter" || k === "y" || k === "н") { e.preventDefault(); act("yes"); }
     return;
   }
   if (screen === "game" && e.key === "Escape" && e.ctrlKey && e.shiftKey) { goIdle(); return; } // operator reset
