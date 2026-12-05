@@ -224,11 +224,11 @@ This is round {round} of {rounds}.
 
 THE CONVERSATION SO FAR
 {transcript}`,
-  endWin_en: "You convinced the machine that you are human.",
-  endLose_en: "The machine thinks you are the machine.",
+  endWin_en: "Looks like you are human! You may order at the bar. And if everyone tries hard, the AI bubble will burst and you can get out of this the human way.",
+  endLose_en: "Congratulations, colleague, I believe the machine is you. Let's leave the humans their drinks and generate another billion ways to have fun ourselves.",
   closing_en: "Are you a human?",
-  endWin_ru: "Вы убедили машину, что вы человек.",
-  endLose_ru: "Машина считает, что машина — это вы.",
+  endWin_ru: "Акасца, вы человек! Вы можете делать заказы в баре! А если все постараются, то ИИ-пузырь лопнет, и вы сможете выйти из ситуации по-человечески.",
+  endLose_ru: "Поздравляю, коллега, я считаю, что машина — это вы. Оставим людям их напитки, а сами сгенерируем ещё миллиард других способов развлекаться.",
   closing_ru: "А вы человек?"
 };
 // ---------- Server ----------
@@ -411,6 +411,9 @@ const t = () => T[lang];
       const snap = await db.doc("config/settings").get();
       const saved = snap.exists ? snap.data() : null;
       if (saved) S = { ...DEFAULTS, ...saved };
+      const OLD_TEXTS = { endWin_en: "You convinced the machine that you are human.", endLose_en: "The machine thinks you are the machine.",
+        endWin_ru: "Вы убедили машину, что вы человек.", endLose_ru: "Машина считает, что машина — это вы." };
+      for (const [k, v] of Object.entries(OLD_TEXTS)) if (S[k] === v) S[k] = DEFAULTS[k];
     } catch (e) { console.warn("settings load failed", e); }
   }
   if (screen === "idle" || screen === "settings") render();
@@ -432,6 +435,8 @@ function renderIdle() {
   app.innerHTML = `
     <div class="screen center">
       <h1 class="cursor">AM I AI?</h1>
+      <p>Ботов и агентов стало так много, что напитков на всех не хватит. Для доступа к бару нужно пройти тест.<br>
+      <span class="dim">There are so many bots and agents now that there aren't enough drinks for everyone. To get into the bar, pass the test.</span></p>
       <p>Выберите язык<br><span class="dim">Choose your language</span></p>
       <div class="choices">
         <button class="keybtn" data-act="ru"><span class="key">[1]</span>Русский</button>
