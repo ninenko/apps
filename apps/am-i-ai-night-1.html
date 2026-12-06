@@ -87,6 +87,13 @@ h2::before{content:"> ";color:var(--accent)}
 .who2.hum{color:var(--good)}.who2.ai{color:var(--bad)}
 .txt{white-space:pre-wrap;overflow-wrap:anywhere}
 .note{font-size:13px;color:var(--dim);margin-top:8px}
+.mat{display:inline-flex;flex-direction:column;align-items:center;vertical-align:top;cursor:pointer;line-height:1.2}
+.mat .mw{color:transparent;border-radius:3px;background-color:var(--faint);background-image:radial-gradient(circle,var(--dim) 0.6px,transparent 1.2px),radial-gradient(circle,var(--fg) 0.5px,transparent 1px);background-size:5px 5px,7px 7px;animation:dust 1.4s linear infinite;user-select:none}
+.mat .ml{font-size:8px;line-height:1;color:var(--dim);letter-spacing:.05em;margin-top:1px}
+.mat.open .mw{color:inherit;background:none;animation:none;user-select:auto}
+.mat:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@keyframes dust{to{background-position:5px -5px,-7px 7px}}
+@media (prefers-reduced-motion: reduce){.mat .mw{animation:none}}
 .split{margin-top:10px;display:grid;gap:4px;font-size:13px}
 .split .sl{color:var(--dim)}
 .split .sb{display:flex;height:10px;background:var(--faint);border-radius:2px;overflow:hidden}
@@ -152,6 +159,19 @@ h2::before{content:"> ";color:var(--accent)}
   const API = "https://am-i-ai.ivan-ninenko.workers.dev/api/night/2026-12-05";
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const $ = id => document.getElementById(id);
+  // Swear words go behind a Telegram-style spoiler: hidden until clicked, with a tiny "мат" label under it.
+  const MAT = [
+    /^(?!страх)[а-яё]*ху[йеёияю]/, /пизд/, /^бля/, /^(за|на|вы|до|от|отъ|по|под|подъ|про|раз|разъ|рас|съ|у|въ|из|изъ|о|об|объ|при|пере|недо|долбо)?[её]б([аеёиоулнштыкя]|$)/,
+    /^муд(ак|ач|ил|о[зх]|ень)/, /залуп/, /^пид[ао]?р/, /^сук(а|и|у|ой|ам|ами|ах|ин|ен)?$/, /^сучк/, /^сукин/, /шлюх/, /гандон/,
+    /fuck/, /^shit/, /^bitch/, /^cunt/
+  ];
+  const isMat = w => { const l = w.toLowerCase(); return MAT.some(r => r.test(l)); };
+  const mat = s => String(s ?? "").split(/([A-Za-zА-Яа-яЁё]+)/).map((part, i) => i % 2 && isMat(part)
+    ? `<span class="mat" role="button" tabindex="0" aria-label="скрытое слово, нажми, чтобы показать"><span class="mw">${esc(part)}</span><span class="ml">мат</span></span>`
+    : esc(part)).join("");
+  document.addEventListener("click", e => { const m = e.target.closest(".mat"); if (m) { e.stopPropagation(); m.classList.toggle("open"); } }, true);
+  document.addEventListener("keydown", e => { const m = e.target.closest?.(".mat"); if (m && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); m.classList.toggle("open"); } });
+
   let games = [], cur = 0;
 
   const toast = msg => { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2200); };
@@ -185,8 +205,8 @@ h2::before{content:"> ";color:var(--accent)}
     const up = m.filter(x => x.d > 0).slice(0, 5), down = m.filter(x => x.d < 0).reverse().slice(0, 5);
     const item = x => {
       const g = games[x.i], r = g.rounds[x.j], n = nums(g);
-      return `<div class="mv"><div class="q">Партия ${x.i + 1}, вопрос ${x.j + 1}: ${esc(r.q)}</div>
-        <div class="ans"><span>человек</span><span>${esc(r.h)}</span><span>ИИ</span><span>${esc(r.a)}</span></div>
+      return `<div class="mv"><div class="q">Партия ${x.i + 1}, вопрос ${x.j + 1}: ${mat(r.q)}</div>
+        <div class="ans"><span>человек</span><span>${mat(r.h)}</span><span>ИИ</span><span>${mat(r.a)}</span></div>
         <div class="d"><span>судья верит в человека: <b>${x.from}% → <span class="${x.d > 0 ? "good" : "bad"}">${x.to}%</span></b></span><button type="button" class="link" data-go="${x.i}">открыть партию</button></div></div>`;
     };
     $("movers").innerHTML = `<div><h3 class="good">Судья поверил в человека</h3>${up.map(item).join("")}</div><div><h3 class="bad">Судья заподозрил машину</h3>${down.map(item).join("")}</div>`;
@@ -197,7 +217,7 @@ h2::before{content:"> ";color:var(--accent)}
     const res = k === "h" ? `<span class="good">Человек доказал, что он человек</span>` : k === "m" ? `<span class="bad">Судья принял ИИ за человека</span>` : `<span class="dim">Партию бросили до вердикта</span>`;
     const ps = g.rounds.map(r => r.g && typeof r.g.p === "number" ? r.g.p : null);
     const meter = ps.some(p => p !== null) ? `<div><div class="mlabel">уверенность судьи, что посетитель — человек, по раундам</div><div class="meter">${ps.map((p, j) => `<span style="height:100%" title="Раунд ${j + 1}: ${p ?? "–"}%"><i style="height:${p ?? 0}%;background:${p === null ? "transparent" : p >= 50 ? "var(--good)" : "var(--bad)"}"></i></span>`).join("")}</div></div>` : "";
-    const reason = g.verdict ? `<blockquote class="reason"><div class="who">Судья, уверенность ${esc(g.verdict.confidence)}%: человек — USER ${g.verdict.thinks_human === g.human ? n.h : n.a}</div>${esc(g.verdict.reason)}</blockquote>` : "";
+    const reason = g.verdict ? `<blockquote class="reason"><div class="who">Судья, уверенность ${esc(g.verdict.confidence)}%: человек — USER ${g.verdict.thinks_human === g.human ? n.h : n.a}</div>${mat(g.verdict.reason)}</blockquote>` : "";
     const side = who => who === "h" ? `<div class="who2 hum">USER ${n.h} · человек</div>` : `<div class="who2 ai">USER ${n.a} · ИИ</div>`;
     const order = n.h === 1 ? ["h", "a"] : ["a", "h"];
     // After each answer: how the judge split "who is human" between USER 1 and USER 2.
@@ -207,7 +227,7 @@ h2::before{content:"> ";color:var(--accent)}
       const seg = w => `<span class="${w === "h" ? "sh" : "sa"}" style="width:${pct[w]}%"></span>`;
       return `<div class="split"><div class="sl">после ответа ${j + 1} судья считает человеком:</div><div class="sb">${order.map(seg).join("")}</div><div class="sn">${order.map(w => `<span>USER ${w === "h" ? n.h : n.a} <b class="${w === "h" ? "good" : "bad"}">${pct[w]}%</b></span>`).join("")}</div></div>`;
     };
-    const rounds = g.rounds.map((r, j) => `<div class="rd"><div class="q"><b>${j + 1}.</b> ${esc(r.q)}</div><div class="pair">${order.map(w => `<div>${side(w)}<div class="txt">${esc(w === "h" ? r.h : r.a)}</div></div>`).join("")}</div>${split(r, j)}${r.g && r.g.note && r.g.note !== "final verdict" ? `<div class="note">судья: ${esc(r.g.note)}</div>` : ""}</div>`).join("");
+    const rounds = g.rounds.map((r, j) => `<div class="rd"><div class="q"><b>${j + 1}.</b> ${mat(r.q)}</div><div class="pair">${order.map(w => `<div>${side(w)}<div class="txt">${mat(w === "h" ? r.h : r.a)}</div></div>`).join("")}</div>${split(r, j)}${r.g && r.g.note && r.g.note !== "final verdict" ? `<div class="note">судья: ${mat(r.g.note)}</div>` : ""}</div>`).join("");
     return `<article class="card" id="game-${i + 1}" data-i="${i}" aria-label="Партия ${i + 1}">
       <div class="top"><span>Партия ${i + 1} из ${games.length} · ${timeOf(g)} · ${g.total} ${g.total < 5 ? "вопроса" : "вопросов"}${g.lang === "en" ? " · English" : ""}</span><span>сыграно раундов: ${g.rounds.length}</span></div>
       <div class="res">${res}</div>${reason}${meter}
