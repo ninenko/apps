@@ -77,6 +77,7 @@ HTML public/
 | phishing-trainer.html | https://ninenko.github.io/apps/apps/phishing-trainer.html |
 | telegram-contest.html | https://ninenko.github.io/apps/apps/telegram-contest.html |
 | am-i-ai.html | https://ninenko.github.io/apps/apps/am-i-ai.html |
+| am-i-ai-site/ | https://ninenko.github.io/apps/apps/am-i-ai-site/ |
 
 ### Лекции и слайды
 
