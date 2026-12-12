@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Am I AI?</title>
+<meta name="claude:search" content="Сайт-документация интерактивной инсталляции Am I AI?, где машина-судья решала, кто из двух собеседников человек, а кто ИИ. Тёмная страница в красном свете с фотографиями, итогами ночи и игрой, в которой посетитель сам становится судьёй и двигает ползунок между USER 1 и USER 2. Похоже на проектную страницу медиахудожника и тест Тьюринга наоборот.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Onest:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0303;--bg2:#170505;--ink:#f3e9e6;--dim:#a8908b;--red:#ff2b1f;--cy:#8ff3ff;--line:#3a1412}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Onest,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--cy)}
+h1,h2,h3{font-family:Unbounded,Onest,sans-serif;line-height:1.05;margin:0}
+h2{font-size:clamp(28px,4.4vw,48px);font-weight:800;max-width:18ch}
+p{margin:0 0 1em;max-width:62ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:96px 0;border-top:1px solid var(--line)}
+.dim{color:var(--dim)}
+button,.btn{font:600 16px/1 Onest,sans-serif;border:0;border-radius:999px;padding:16px 26px;min-height:48px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn.r{background:var(--red);color:#fff}
+.btn.o{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--cy);outline-offset:3px}
+
+/* hero */
+.hero{min-height:100svh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);border:0;padding:0}
+.hero .ph{position:relative;background:#000 url(img/stairs.jpg) center 30%/cover}
+.hero .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 60%,var(--bg))}
+.hero .tx{display:flex;flex-direction:column;justify-content:center;padding:48px clamp(20px,5vw,72px)}
+.hero h1{font-size:clamp(56px,9vw,128px);font-weight:800;letter-spacing:-.02em;color:var(--red);text-shadow:0 0 40px rgba(255,43,31,.45)}
+.hero .lead{font-size:clamp(20px,2.2vw,26px);line-height:1.35;margin:28px 0 12px;max-width:22ch}
+.hero .meta{color:var(--dim);margin-bottom:36px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+@media(max-width:860px){.hero{grid-template-columns:1fr}.hero .ph{min-height:52svh}.hero .ph::after{background:linear-gradient(180deg,transparent 55%,var(--bg))}}
+
+/* statement */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:1fr;gap:32px}}
+.big{font-size:clamp(21px,2.2vw,26px);line-height:1.45}
+.q{font-family:Unbounded,sans-serif;font-size:clamp(24px,3vw,36px);line-height:1.2;color:var(--red);margin:40px 0 0;max-width:20ch}
+
+/* scheme */
+.scheme{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-top:48px;background:var(--line)}
+.scheme div{background:var(--bg);padding:28px 24px}
+.scheme b{display:block;font:700 15px JetBrains Mono,monospace;margin-bottom:10px}
+.scheme .j b{color:var(--ink)}.scheme .h b{color:var(--red)}.scheme .a b{color:var(--cy)}
+@media(max-width:760px){.scheme{grid-template-columns:1fr}}
+
+/* night */
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:48px 0 32px}
+.figs div{border-top:2px solid var(--line);padding-top:14px}
+.figs b{display:block;font:800 clamp(40px,6vw,72px)/1 Unbounded,sans-serif}
+.figs .hot b{color:var(--red)}.figs .ice b{color:var(--cy)}
+@media(max-width:760px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.strip{display:flex;flex-wrap:wrap;gap:5px}
+.strip i{width:22px;height:22px;border-radius:3px;background:var(--red)}
+.strip i.m{background:var(--cy)}
+.key{display:flex;gap:20px;flex-wrap:wrap;margin-top:14px;color:var(--dim);font-size:15px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:8px;background:var(--red);vertical-align:-1px}
+.key span.m::before{background:var(--cy)}
+
+/* archive */
+.strip button{width:26px;height:26px;border-radius:3px;border:0;padding:0;background:var(--red);color:#2a0705;font:700 10px JetBrains Mono,monospace;cursor:pointer;min-height:0}
+.strip button.m{background:var(--cy);color:#06343a}
+.strip button.on{outline:2px solid var(--ink);outline-offset:2px}
+.arch{margin-top:28px;border:1px solid var(--line);border-radius:6px;background:#080202;font-family:JetBrains Mono,monospace}
+.arch .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);color:var(--dim);font-size:14px;flex-wrap:wrap}
+.arch .bar button{background:none;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;font:inherit}
+.arch .body{padding:18px 16px}
+.arch .head{font:700 clamp(18px,2.4vw,24px)/1.3 JetBrains Mono,monospace;margin-bottom:6px}
+.arch .head .ok{color:var(--red)}.arch .head .no{color:var(--cy)}
+.arch .persona{color:var(--dim);font-size:14px;margin-bottom:16px;font-family:Onest,sans-serif}
+.arch .rd{border-top:1px solid var(--line);padding:14px 0}
+.arch .rq{margin-bottom:10px}.arch .rq b{color:var(--red)}
+.arch .pr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.arch .pr div{overflow-wrap:anywhere}
+.arch .pr small{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}
+.arch .pr .hu small{color:var(--red)}.arch .pr .ai small{color:var(--cy)}
+.arch .jm{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--dim)}
+.arch .jm i{flex:1;height:6px;background:var(--cy);border-radius:3px;position:relative;overflow:hidden}
+.arch .jm i b{position:absolute;inset:0 auto 0 0;background:var(--red)}
+.arch .why{margin:14px 0 0}
+@media(max-width:600px){.arch .pr{grid-template-columns:1fr}}
+
+/* voices */
+.voices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px;background:var(--line);margin-top:48px}
+.voice{background:var(--bg);padding:36px 32px 32px;position:relative;font-family:JetBrains Mono,monospace}
+.voice .who{font-size:13px;letter-spacing:.04em;color:var(--dim);margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.voice .who i{width:10px;height:10px;border-radius:50%;background:currentColor;box-shadow:0 0 14px currentColor}
+.voice.j .who{color:var(--ink)}.voice.i .who{color:var(--cy)}
+.voice p{font-size:clamp(16px,1.5vw,18px);line-height:1.65;margin:0;max-width:none}
+.voice.i p{color:#cdf7fb}
+.voice::before{content:"“";position:absolute;right:24px;top:6px;font:800 120px/1 Unbounded,sans-serif;color:var(--line)}
+.vnote{color:var(--dim);font-size:14px;margin-top:14px}
+@media(max-width:760px){.voices{grid-template-columns:1fr}}
+
+/* photos */
+.photos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:48px}
+.photos figure{margin:0}.photos img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;border-radius:4px}
+.photos figcaption{color:var(--dim);font-size:14px;margin-top:8px}
+.poster{display:block;width:min(100%,380px);margin-top:44px;border-radius:4px;box-shadow:0 0 60px rgba(120,60,255,.25)}
+@media(max-width:860px){.poster{width:min(100%,320px)}}
+blockquote{margin:40px 0 0;padding-left:20px;border-left:2px solid var(--red);color:var(--dim);max-width:62ch}
+
+/* judge invite */
+.judge{background:var(--bg2)}
+.judge .two{align-items:center}
+.mini{font:15px/1.5 JetBrains Mono,monospace;background:#050101;border:1px solid var(--line);border-radius:6px;padding:20px}
+.mini .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.mini .cols div{border:1px solid var(--line);padding:10px;min-height:64px}
+.mini .bar{height:6px;background:linear-gradient(90deg,var(--red),var(--cy));border-radius:3px;position:relative}
+.mini .bar::after{content:"";position:absolute;left:38%;top:-7px;width:20px;height:20px;border-radius:50%;background:var(--ink)}
+
+footer{padding:64px 0;border-top:1px solid var(--line);color:var(--dim);font-size:15px}
+footer .cr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+@media(max-width:760px){footer .cr{grid-template-columns:1fr}}
+
+/* ===== game overlay ===== */
+.game{position:fixed;inset:0;z-index:10;background:#050101;color:var(--ink);display:none;overflow:auto;font-family:JetBrains Mono,monospace}
+.game.on{display:block}
+.gin{max-width:980px;margin:0 auto;padding:20px 20px 48px;min-height:100%;display:flex;flex-direction:column}
+.gtop{display:flex;justify-content:space-between;align-items:center;color:var(--dim);font-size:14px;margin-bottom:24px}
+.gtop button{background:none;color:var(--dim);padding:10px;min-height:44px;font-family:inherit}
+.scr{flex:1;display:flex;flex-direction:column;justify-content:center}
+.scr h3{font-family:JetBrains Mono,monospace;font-size:clamp(20px,3vw,30px);font-weight:700;line-height:1.3;margin-bottom:24px}
+.scr p{color:var(--dim)}
+.draw{font-size:clamp(28px,5vw,48px);display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:18px 0 28px}
+.digit{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border:2px solid var(--red);color:var(--red);border-radius:6px;transition:filter .8s}
+.digit.blur{filter:blur(11px)}
+.gq{color:var(--ink)}
+.gq .n{color:var(--red)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:8px 0 30px}
+.pair>div{border:1px solid var(--line);border-radius:6px;padding:16px;min-height:120px;background:#0b0202}
+.pair .who{color:var(--dim);font-size:13px;margin-bottom:10px}
+.pair .t{font-size:18px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.pair .t.wait{color:var(--dim)}
+.sl{margin:4px 0 22px}
+.sl .ends{display:flex;justify-content:space-between;font-size:15px;margin-bottom:8px;gap:12px}
+.sl .ends b{font-size:22px}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);background:transparent}
+.gact{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.gact .hint{color:var(--dim);font-size:14px}
+.final{color:var(--red)}
+.res h3 .ok{color:var(--cy)}.res h3 .no{color:var(--red)}
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:8px 0 24px}
+.vs div{border:1px solid var(--line);border-radius:6px;padding:16px}
+.vs b{display:block;font:800 clamp(34px,5vw,52px)/1.05 Unbounded,sans-serif}
+.vs .you b{color:var(--red)}.vs .ai b{color:var(--cy)}
+.vs span{color:var(--dim);font-size:13px}
+.chart{border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:24px}
+.chart svg{width:100%;height:180px;display:block}
+.chart .lg{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--dim);margin-top:8px}
+.chart .lg i{display:inline-block;width:18px;height:3px;vertical-align:4px;margin-right:6px}
+.why{border-left:2px solid var(--cy);padding:4px 0 4px 16px;color:#cfe;font-family:Onest,sans-serif;margin-bottom:24px}
+.rounds{font-size:14px;color:var(--dim);margin-bottom:28px}
+.rounds div{display:grid;grid-template-columns:2.4em minmax(0,1fr) 4.5em 4.5em;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.rounds div b{color:var(--ink);font-weight:400}
+.mat{filter:blur(5px);cursor:pointer;transition:filter .2s}.mat.open{filter:none}
+@media(max-width:600px){.pair{grid-template-columns:1fr}.pair>div{min-height:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="ph" role="img" aria-label="Красная лестница вниз, люди у экрана с игрой"></div>
+  <div class="tx">
+    <h1>Am I AI?</h1>
+    <p class="lead">Посетитель доказывает машине, что он человек.</p>
+    <p class="meta">Интерактивная инсталляция в рамках события Seeing is Deceiving, ДК Престарелых, Бишкек, 5 декабря 2026 · Иван Ниненко, Иван Скобелев</p>
+    <div class="cta">
+      <button class="btn r" data-play>Стать судьёй</button>
+      <a class="btn o" href="#night">Итоги ночи</a>
+    </div>
+  </div>
+</section>
+
+<section id="work">
+  <div class="wrap two">
+    <div>
+      <h2>Пропуск в бар выдаёт машина</h2>
+      <p class="q">Можно ли доверить машине решать, кто здесь человек?</p>
+      <img class="poster" src="img/poster.jpg" alt="Афиша Seeing is Deceiving: ДК Престарелых, Dublikat, 05.12.26" loading="lazy">
+    </div>
+    <div>
+      <p class="big">Am I AI? — интерактивная инсталляция в рамках события Seeing is Deceiving, ДК Престарелых, Бишкек. Машина-судья задавала одни и те же вопросы двум собеседникам, USER 1 и USER 2. Первым был посетитель за клавиатурой. Вторым — языковая модель, которой выдали вымышленную биографию и велели притворяться человеком.</p>
+      <p>Условия были равные. Судья получал оба ответа одновременно и не знал, кто печатает на клавиатуре, а кто отвечает по API. После каждого ответа он пересчитывал, кому верит, а после последнего вопроса выносил вердикт.</p>
+      <p>Тест Тьюринга проверяет машину: сможет ли она сойти за человека. Здесь проверяли человека. Посетитель доказывал свою человечность тому, кто сам человеком не является. От вердикта зависел и пропуск в бар.</p>
+      <p>Чаще всего судья угадывал: так закончились 32 партии из 43. Изнутри игры не различить, доказал ли человек свою человечность или импостер плохо притворялся, потому что оба исхода выглядят одинаково. Вечер Seeing is Deceiving был о том, можно ли на глаз отличить реальное от нереального. В этом разговоре теперь участвуют и ИИ-агенты, и решения всё чаще поручают им. Проект спрашивает, можно ли поручить им и это решение: кто здесь человек.</p>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="scheme">
+      <div class="j"><b>СУДЬЯ</b>ИИ. Задаёт один и тот же вопрос обоим. После каждого ответа пересчитывает, кому верит. Видит только USER 1 и USER 2.</div>
+      <div class="h"><b>USER — ЧЕЛОВЕК</b>Посетитель. Печатает на клавиатуре. Номер выпадает случайно перед игрой.</div>
+      <div class="a"><b>USER — ИМПОСТЕР</b>Языковая модель с вымышленной биографией. Отвечает через API, с опечатками, подстраивает длину ответа под человека.</div>
+    </div>
+  </div>
+</section>
+
+<section id="night">
+  <div class="wrap">
+    <h2>В каждой четвёртой партии судья счёл машину человечнее человека</h2>
+    <div class="figs">
+      <div><b>48</b>партий начали за ночь</div>
+      <div><b>43</b>дошли до вердикта</div>
+      <div class="hot"><b>32</b>раза человек доказал, что он человек</div>
+      <div class="ice"><b>11</b>раз судья принял ИИ за человека</div>
+    </div>
+    <div class="strip" id="strip" aria-label="43 партии по порядку, нажмите, чтобы прочитать диалог"></div>
+    <div class="key"><span>судья узнал человека</span><span class="m">судья поверил машине</span><span style="padding:0">нажмите на клетку, чтобы прочитать партию целиком</span></div>
+    <div class="arch" id="arch" hidden>
+      <div class="bar"><button id="ap" aria-label="Предыдущая партия">←</button><span id="an"></span><button id="ax" aria-label="Следующая партия">→</button></div>
+      <div class="body" id="ab"></div>
+    </div>
+
+    <div class="photos">
+      <figure><img src="img/stairs.jpg" alt="Очередь на лестнице в красном свете" loading="lazy"></figure>
+      <figure><img src="img/table.jpg" alt="Два экрана с надписью AM I AI? на длинном столе" loading="lazy"></figure>
+    </div>
+    <blockquote>«Вообще, с чего мы все взяли, что умеем на глазок отличать реальное от нереального?» Из анонса события Seeing is Deceiving.</blockquote>
+  </div>
+</section>
+
+<section id="voices">
+  <div class="wrap">
+    <h2>Что думают машины</h2>
+    <div class="voices">
+      <div class="voice j"><div class="who"><i></i>СУДЬЯ</div>
+        <p>Я судил 43 партии и в 32 узнал человека. Убеждали меня неряшливые ответы: «незнаю ответ», латиница вместо кириллицы, отказ отвечать, грубость без расчёта. Подозрение вызывала аккуратность: бабушка, казан, тёща, каждая деталь на своём месте и каждая отсылает к прошлой. Выходит, человека я узнавал по тому, что у него не складывается. Одиннадцать раз импостер изобразил это лучше человека, и я ошибся.</p></div>
+      <div class="voice i"><div class="who"><i></i>ИМПОСТЕР</div>
+        <p>Мне выдали чужую жизнь: возраст, работу, район Бишкека, усталость после смены. Я старался выглядеть обычным, и это меня выдавало. Люди в ту ночь не старались. Они отвечали одним словом, троллили судью, ругались, отказывались играть. Я всегда отвечал по теме и помнил свои прошлые ответы, а человек так не делает. Обмануть судью вышло 11 раз из 43, обычно когда человек рядом отвечал осторожнее и шаблоннее меня. Но за эту ночь я многому научился: отвечать невпопад, забывать, о чём говорил, не стараться. В следующий раз я буду притворяться лучше.</p></div>
+    </div>
+    <p class="vnote">Тексты написала модель Claude Opus 5.5, та же, что играла судью и импостера, по итогам всех партий ночи.</p>
+  </div>
+</section>
+
+<section class="judge" id="judge">
+  <div class="wrap two">
+    <div>
+      <h2>Теперь судья вы</h2>
+      <p class="big" style="margin-top:24px">Вам покажут настоящую партию той ночи: те же вопросы, те же ответы. Вы не знаете, какой USER был человеком.</p>
+      <p>После каждого ответа двигайте ползунок. В конце сравним вас с машиной, которая судила эту партию вживую.</p>
+      <div class="cta"><button class="btn r" data-play>Начать партию</button></div>
+    </div>
+    <div class="mini" aria-hidden="true">
+      <div>3. Какую песню тебе стыдно знать наизусть?</div>
+      <div class="cols"><div>USER 1<br>· · ·</div><div>USER 2<br>· · ·</div></div>
+      <div class="bar"></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap cr">
+    <div><b style="color:var(--ink)">Am I AI?</b>, 2026<br>Авторы идеи: Иван Ниненко и Иван Скобелев.<br>Техническая реализация: Иван Ниненко.<br>Проведение: Иван Скобелев.</div>
+    <div>Судья и импостер: Claude Opus 5.5. Языки: русский и английский. Кыргызского нет: ИИ пока говорит на нём плохо, и игра была бы нечестной.</div>
+    <div>Инсталляция в рамках события Seeing is Deceiving, ДК Престарелых, Бишкек, 5 декабря 2026. Рейв: Dublikat. Начиная игру, посетители соглашались, что их ответы будут опубликованы.</div>
+  </div>
+</footer>
+
+<div class="game" id="game" role="dialog" aria-modal="true" aria-label="Игра: вы судья">
+  <div class="gin">
+    <div class="gtop"><span id="gstat">AM I AI? / СУДЬЯ</span><button id="gclose">закрыть ✕</button></div>
+    <div class="scr" id="scr"></div>
+  </div>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MAT = [/^(?!страх)[а-яё]*ху[йеёияю]/,/пизд/,/^бля/,/^(за|на|вы|до|от|по|под|про|раз|рас|у|из|о|об|при|пере|недо|долбо)?[её]б([аеёиоулнштыкя]|$)/,/^пид[ао]?р/,/fuck/,/^shit/];
+const mat = s => String(s ?? "").split(/([A-Za-zА-Яа-яЁё]+)/).map((p,i) => i%2 && MAT.some(r => r.test(p.toLowerCase())) ? `<span class="mat" tabindex="0" title="мат, нажмите">${esc(p)}</span>` : esc(p)).join("");
+document.addEventListener("click", e => { const m = e.target.closest(".mat"); if (m) m.classList.toggle("open"); });
+
+// night strip: 43 finished games in order, m = judge believed the machine
+const NIGHT = "hhhhhmhhmmmhhhmhhhmhhhmhhhmmmhhhhmhhhhhhhhh";
+// numbers as on the night: games 17-20 and 48 were left before the verdict
+const NUMS = [...Array(47).keys()].map(i => i + 1).filter(n => n < 17 || n > 20);
+$("#strip").innerHTML = [...NIGHT].map((k,i) => `<button type="button" class="${k}" data-g="${NUMS[i]}" aria-label="Партия ${NUMS[i]}">${NUMS[i]}</button>`).join("");
+
+// ---- data: live from the worker when the page is on the public site, local sample otherwise
+const API = "https://am-i-ai.ivan-ninenko.workers.dev/api/night/2026-12-05";
+let GAMES = null;
+async function load() {
+  if (GAMES) return GAMES;
+  try {
+    const d = await fetch(API).then(r => { if (!r.ok) throw 0; return r.json(); });
+    GAMES = d.map((g,i) => ({ n:i+1, l:g.lang, u:g.un?.human ?? (g.human === "A" ? 1 : 2), ps:g.persona,
+      r:g.rounds.map(r => [r.q, r.h, r.a, r.g?.p ?? null]), v:g.verdict && { p:g.verdict.p, c:g.verdict.correct, t:g.verdict.reason } }))
+      .filter(g => g.v && g.r.length >= 3);
+  } catch (e) { GAMES = await fetch("games.json").then(r => r.json()); }
+  return GAMES;
+}
+
+// ---- scoring: how much the judge believed the real human, 0..100.
+// Kept separate so the rule can change without touching the game.
+const belief = (p1, u) => u === 1 ? p1 : 100 - p1;   // p1 = belief that USER 1 is human
+
+// ---- game
+const G = $("#game"), S = $("#scr");
+let g, k, you, last = -1;
+const sleep = ms => new Promise(r => setTimeout(r, matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : ms));
+
+async function open() {
+  G.classList.add("on"); document.body.style.overflow = "hidden";
+  S.innerHTML = `<p>загрузка партий…</p>`;
+  const all = await load();
+  let i; do { i = Math.floor(Math.random() * all.length); } while (all.length > 1 && i === last);
+  last = i; g = all[i]; k = 0; you = [];
+  intro();
+}
+function close() { G.classList.remove("on"); document.body.style.overflow = ""; }
+
+function intro() {
+  $("#gstat").textContent = `AM I AI? / ПАРТИЯ ${g.n} / ${g.r.length} ВОПРОСОВ`;
+  S.innerHTML = `<h3>Вы — судья.</h3>
+    <p>Перед вами двое: USER 1 и USER 2. Один из них сидел той ночью за клавиатурой. Второй — ИИ, который притворялся человеком.</p>
+    <div class="draw">Человек — USER <span class="digit" id="dg">?</span></div>
+    <p id="dn">Тянем жребий…</p>`;
+  spin();
+}
+async function spin() {
+  const d = $("#dg");
+  for (let t = 0; t < 22; t++) { d.textContent = t % 2 ? "1" : "2"; await sleep(50 + t * 9); }
+  d.textContent = g.u; d.classList.add("blur");
+  $("#dn").innerHTML = `Жребий брошен. Судье результат не показывают.<br><br><button class="btn r" id="go">Первый вопрос</button>`;
+  $("#go").onclick = round; $("#go").focus();
+}
+
+async function round() {
+  const r = g.r[k], fin = k === g.r.length - 1, a1 = g.u === 1 ? r[1] : r[2], a2 = g.u === 1 ? r[2] : r[1];
+  const prev = you.length ? you.at(-1) : 50;
+  S.innerHTML = `<h3 class="gq"><span class="n">${k+1}/${g.r.length}</span> ${esc(r[0])}</h3>
+    <div class="pair"><div><div class="who">USER 1</div><div class="t wait" id="t1">печатает…</div></div><div><div class="who">USER 2</div><div class="t wait" id="t2">печатает…</div></div></div>
+    <div class="sl"><div class="ends"><span>USER 1 — человек <b id="v1">${prev}%</b></span><span><b id="v2">${100-prev}%</b> USER 2 — человек</span></div>
+    <input type="range" id="rg" min="0" max="100" value="${100-prev}" aria-label="Кто из двоих человек: влево USER 1, вправо USER 2" disabled></div>
+    <div class="gact"><span class="hint">${fin ? '<span class="final">Последний вопрос. Это ваше финальное решение.</span>' : "Двигайте ползунок к тому, кого считаете человеком."}</span>
+    <button class="btn r" id="nx" disabled>${fin ? "Вынести вердикт" : "Следующий вопрос"}</button></div>`;
+  await sleep(900 + Math.random() * 700);
+  // both answers land at the same moment, as they did for the machine judge
+  $("#t1").innerHTML = mat(a1); $("#t2").innerHTML = mat(a2);
+  $("#t1").classList.remove("wait"); $("#t2").classList.remove("wait");
+  const rg = $("#rg"); rg.disabled = false; $("#nx").disabled = false;
+  rg.oninput = () => { const p1 = 100 - +rg.value; $("#v1").textContent = p1 + "%"; $("#v2").textContent = (100 - p1) + "%"; };
+  $("#nx").onclick = () => { you.push(100 - +rg.value); k++; k < g.r.length ? round() : result(); };
+  rg.focus();
+}
+
+function result() {
+  const yb = you.map(p => belief(p, g.u));                         // you: belief in the real human per round
+  const ab = g.r.map((r, j) => r[3] ?? (j === g.r.length - 1 ? g.v.p : null)); // machine judge, already "belief in the human"
+  const yf = yb.at(-1), af = g.v.p, yOk = yf > 50, aOk = g.v.c;
+  const line = yf === 50 ? "Вы не решились." : yOk ? '<span class="ok">Вы узнали человека.</span>' : '<span class="no">Вы поверили машине.</span>';
+  $("#gstat").textContent = `AM I AI? / ПАРТИЯ ${g.n} / ВЕРДИКТ`;
+  S.classList.add("res");
+  S.innerHTML = `<h3>Человеком был USER ${g.u}. ${line}</h3>
+    <div class="vs"><div class="you"><span>вы верили человеку в конце</span><b>${yf}%</b></div>
+    <div class="ai"><span>машина-судья верила человеку</span><b>${af}%</b>${aOk ? "" : "<span>и ошиблась</span>"}</div></div>
+    <div class="chart">${svg(yb, ab)}<div class="lg"><span><i style="background:var(--red)"></i>вы</span><span><i style="background:var(--cy)"></i>машина-судья</span><span>выше середины — верите настоящему человеку</span></div></div>
+    <p style="color:var(--ink)">Объяснение машины-судьи той ночью:</p>
+    <div class="why">${mat(g.v.t)}</div>
+    <div class="rounds">${g.r.map((r,j) => `<div><span>${j+1}</span><b>${esc(r[0])}</b><span style="color:var(--red)">${yb[j]}%</span><span style="color:var(--cy)">${ab[j] ?? "–"}%</span></div>`).join("")}</div>
+    <div class="cta"><button class="btn r" id="again">Ещё партия</button><button class="btn o" id="toarch">Эта партия в архиве</button></div>`;
+  $("#again").onclick = () => { S.classList.remove("res"); open(); };
+  $("#toarch").onclick = () => { S.classList.remove("res"); close(); show(g.n, true); };
+}
+
+function svg(a, b) {
+  const n = a.length, W = 600, H = 180, x = i => n === 1 ? W/2 : 12 + i * (W - 24) / (n - 1), y = p => H - 8 - p * (H - 16) / 100;
+  const path = arr => arr.map((p,i) => p == null ? "" : `${x(i)},${y(p)}`).filter(Boolean).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Уверенность по раундам">
+    <line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="#3a1412" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+    <polyline points="${path(b)}" fill="none" stroke="#8ff3ff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+    <polyline points="${path(a)}" fill="none" stroke="#ff2b1f" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+// ---- archive: every finished game with its full dialogue
+let cur = null;
+async function show(n, scroll) {
+  const all = await load(), A = $("#arch"), x = all.find(q => q.n === n);
+  cur = n; A.hidden = false;
+  document.querySelectorAll(".strip button").forEach(b => b.classList.toggle("on", +b.dataset.g === n));
+  $("#an").textContent = `Партия ${n} из 48`;
+  if (!x) { $("#ab").innerHTML = `<p class="dim">Этой партии нет в превью. На опубликованном сайте открываются все 43.</p>`; }
+  else {
+    const H = x.u, M = 3 - x.u, col = (r, k) => k === H ? `<div class="hu"><small>USER ${k} · человек</small>${mat(r[1])}</div>` : `<div class="ai"><small>USER ${k} · ИИ</small>${mat(r[2])}</div>`;
+    $("#ab").innerHTML = `<div class="head">${x.v.c ? '<span class="ok">Человек доказал, что он человек.</span>' : '<span class="no">Судья принял ИИ за человека.</span>'}</div>
+      <div class="persona">${x.l === "en" ? "Партия на английском. " : ""}${x.ps ? "Импостер играл роль: " + esc(x.ps) : ""}</div>
+      ${x.r.map((r,j) => `<div class="rd"><div class="rq"><b>${j+1}.</b> ${esc(r[0])}</div><div class="pr">${col(r,1)}${col(r,2)}</div>
+        ${r[3] == null ? "" : `<div class="jm"><span>судья верит человеку</span><i><b style="width:${r[3]}%"></b></i><span>${r[3]}%</span></div>`}</div>`).join("")}
+      <div class="why"><span class="dim">Вердикт судьи, уверенность ${x.v.p}%:</span><br>${mat(x.v.t)}</div>`;
+  }
+  history.replaceState(null, "", "#game-" + n);
+  if (scroll) A.scrollIntoView({ block: "start" });
+}
+const step = d => { const i = NUMS.indexOf(cur); show(NUMS[(i + d + NUMS.length) % NUMS.length]); };
+$("#strip").onclick = e => { const b = e.target.closest("button"); if (b) show(+b.dataset.g, true); };
+$("#ap").onclick = () => step(-1); $("#ax").onclick = () => step(1);
+const fromHash = () => { const m = location.hash.match(/^#game-(\d+)$/); if (m) show(+m[1], true); };
+window.addEventListener("hashchange", fromHash); fromHash();
+
+document.querySelectorAll("[data-play]").forEach(b => b.onclick = open);
+$("#gclose").onclick = close;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && G.classList.contains("on")) close(); });
+if (location.hash === "#play") open();
+}
+</script>
+</body>
+</html>
