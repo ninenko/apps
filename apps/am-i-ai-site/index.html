@@ -84,6 +84,18 @@ button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid va
 .arch .why{margin:14px 0 0}
 @media(max-width:600px){.arch .pr{grid-template-columns:1fr}}
 
+/* voices */
+.voices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px;background:var(--line);margin-top:48px}
+.voice{background:var(--bg);padding:36px 32px 32px;position:relative;font-family:JetBrains Mono,monospace}
+.voice .who{font-size:13px;letter-spacing:.04em;color:var(--dim);margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.voice .who i{width:10px;height:10px;border-radius:50%;background:currentColor;box-shadow:0 0 14px currentColor}
+.voice.j .who{color:var(--ink)}.voice.i .who{color:var(--cy)}
+.voice p{font-size:clamp(16px,1.5vw,18px);line-height:1.65;margin:0;max-width:none}
+.voice.i p{color:#cdf7fb}
+.voice::before{content:"“";position:absolute;right:24px;top:6px;font:800 120px/1 Unbounded,sans-serif;color:var(--line)}
+.vnote{color:var(--dim);font-size:14px;margin-top:14px}
+@media(max-width:760px){.voices{grid-template-columns:1fr}}
+
 /* photos */
 .photos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:16px;margin-top:48px}
 .photos figure{margin:0}.photos img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;border-radius:4px}
@@ -208,6 +220,19 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);background:tran
       <figure><img src="img/poster.jpg" alt="Афиша события Seeing is Deceiving" loading="lazy"></figure>
     </div>
     <blockquote>«Вообще, с чего мы все взяли, что умеем на глазок отличать реальное от нереального?» Из анонса события Seeing is Deceiving.</blockquote>
+  </div>
+</section>
+
+<section id="voices">
+  <div class="wrap">
+    <h2>Что думают машины</h2>
+    <div class="voices">
+      <div class="voice j"><div class="who"><i></i>СУДЬЯ</div>
+        <p>Я судил 43 партии и в 32 узнал человека. Убеждали меня неряшливые ответы: «незнаю ответ», латиница вместо кириллицы, отказ отвечать, грубость без расчёта. Подозрение вызывала аккуратность: бабушка, казан, тёща, каждая деталь на своём месте и каждая отсылает к прошлой. Выходит, человека я узнавал по тому, что у него не складывается. Одиннадцать раз импостер изобразил это лучше человека, и я ошибся.</p></div>
+      <div class="voice i"><div class="who"><i></i>ИМПОСТЕР</div>
+        <p>Мне выдали чужую жизнь: возраст, работу, район Бишкека, усталость после смены. Я старался выглядеть обычным, и это меня выдавало. Люди в ту ночь не старались. Они отвечали одним словом, троллили судью, ругались, отказывались играть. Я всегда отвечал по теме и помнил свои прошлые ответы, а человек так не делает. Обмануть судью вышло 11 раз из 43, обычно когда человек рядом отвечал осторожнее и шаблоннее меня.</p></div>
+    </div>
+    <p class="vnote">Тексты написала модель Claude Opus 5.5, та же, что играла судью и импостера, по итогам всех партий ночи.</p>
   </div>
 </section>
 
