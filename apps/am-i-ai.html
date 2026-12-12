@@ -393,7 +393,6 @@ const T = {
 
 // ---------- State ----------
 const app = document.getElementById("app");
-const CODE_ONLY = ["personas", "pretenderPrompt", "guesserPrompt"]; // read-only in settings: changed only in the code
 let S = { ...DEFAULTS };        // current settings
 let sample = null, db = null, downloads = null, permissions = null, capsReady = false;
 let screen = "idle";            // idle | consent | game | verdict | settings | password
@@ -427,7 +426,6 @@ const t = () => T[lang];
       const snap = await db.doc("config/settings").get();
       const saved = snap.exists ? snap.data() : null;
       if (saved) S = { ...DEFAULTS, ...saved };
-      for (const k of CODE_ONLY) S[k] = DEFAULTS[k]; // prompts and personas always come from the code, never from saved settings
       const OLD_TEXTS = { endWin_en: "You convinced the machine that you are human.", endLose_en: "The machine thinks you are the machine.",
         endWin_ru: "Вы убедили машину, что вы человек.", endLose_ru: "Машина считает, что машина — это вы." };
       for (const [k, v] of Object.entries(OLD_TEXTS)) if (S[k] === v) S[k] = DEFAULTS[k];
@@ -662,15 +660,14 @@ function renderSettings() {
         <div class="field"><label for="f_firstQuestions_en">English</label><textarea id="f_firstQuestions_en" class="tall" style="min-height:12em">${esc(S.firstQuestions_en)}</textarea></div>
       </div>
       <h2>Pretender personas</h2>
-      <p class="note">Read only. Personas and both prompts live in the code, so a saved setting can never freeze an old version.</p>
       <p class="note">One per line. Each session picks one at random.</p>
-      <div class="field"><textarea id="f_personas" readonly class="tall" style="min-height:10em">${esc(S.personas)}</textarea></div>
+      <div class="field"><textarea id="f_personas" class="tall" style="min-height:10em">${esc(S.personas)}</textarea></div>
       <h2>Pretender prompt</h2>
-      <p class="note">Placeholders: {persona} {language} {transcript} {question} {round} {rounds} {length_hint} {mode} {avoid}. {length_hint} is the target length worked out from the visitor's earlier answers.</p>
-      <div class="field"><textarea id="f_pretenderPrompt" readonly class="tall">${esc(S.pretenderPrompt)}</textarea></div>
+      <p class="note">Placeholders: {persona} {language} {transcript} {question} {round} {rounds} {length_hint}. {length_hint} is the target length worked out from the visitor's earlier answers.</p>
+      <div class="field"><textarea id="f_pretenderPrompt" class="tall">${esc(S.pretenderPrompt)}</textarea></div>
       <h2>Guesser prompt</h2>
       <p class="note">Placeholders: {language} {transcript} {round} {rounds}. The program adds the answer format (JSON) after this text.</p>
-      <div class="field"><textarea id="f_guesserPrompt" readonly class="tall">${esc(S.guesserPrompt)}</textarea></div>
+      <div class="field"><textarea id="f_guesserPrompt" class="tall">${esc(S.guesserPrompt)}</textarea></div>
       <div class="btns">
         <button class="primary" id="b_save">Save</button>
         <button id="b_defaults">Restore defaults</button>
@@ -692,12 +689,11 @@ function renderSettings() {
     next.rounds = Math.min(30, Math.max(1, Math.round(next.rounds)));
     next.typoChance = Math.min(100, next.typoChance);
     for (const [k] of TEXTS) next[k] = document.getElementById("f_" + k).value.trim() || DEFAULTS[k];
-    for (const k of CODE_ONLY) delete next[k];
+    for (const k of ["personas", "pretenderPrompt", "guesserPrompt"]) next[k] = document.getElementById("f_" + k).value.trim() || DEFAULTS[k];
     for (const k of ["firstQuestions_ru", "firstQuestions_en"]) next[k] = document.getElementById("f_" + k).value.trim(); // empty is allowed
-    S = { ...next };
-    for (const k of CODE_ONLY) S[k] = DEFAULTS[k];
+    S = next;
     if (!db) return msg("Applied for this page load only: the database is unavailable.");
-    try { await db.doc("config/settings").set(next); msg("Saved."); }
+    try { await db.doc("config/settings").set(S); msg("Saved."); }
     catch (e) { msg("Not saved: " + (e?.message || e?.code || "database error")); }
   };
   document.getElementById("b_export").onclick = exportSessions;
