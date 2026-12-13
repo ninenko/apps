@@ -247,6 +247,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);background:tran
       <h2>Теперь судья вы</h2>
       <p class="big" style="margin-top:24px">Вам покажут настоящую партию той ночи: те же вопросы, те же ответы. Вы не знаете, какой USER был человеком.</p>
       <p>После каждого ответа двигайте ползунок. В конце сравним вас с машиной, которая судила эту партию вживую.</p>
+      <p class="dim" style="font-size:14px">Решения записываются анонимно: только номер партии и положения ползунка, без имени и адреса.</p>
       <div class="cta"><button class="btn r" data-play>Начать партию</button></div>
     </div>
     <div class="mini" aria-hidden="true">
@@ -320,7 +321,7 @@ async function open() {
   S.innerHTML = `<p>загрузка партий…</p>`;
   const all = await load();
   let i; do { i = Math.floor(Math.random() * all.length); } while (all.length > 1 && i === last);
-  last = i; g = all[i]; k = 0; you = [];
+  last = i; g = all[i]; k = 0; you = []; t0 = Date.now();
   intro();
 }
 function close() { G.classList.remove("on"); document.body.style.overflow = ""; }
@@ -330,7 +331,8 @@ function intro() {
   S.innerHTML = `<h3>Вы — судья.</h3>
     <p>Перед вами двое: USER 1 и USER 2. Один из них сидел той ночью за клавиатурой. Второй — ИИ, который притворялся человеком.</p>
     <div class="draw">Человек — USER <span class="digit" id="dg">?</span></div>
-    <p id="dn">Тянем жребий…</p>`;
+    <p id="dn">Тянем жребий…</p>
+    <p style="font-size:13px;margin-top:28px">Ваши решения записываются анонимно.</p>`;
   spin();
 }
 async function spin() {
@@ -366,17 +368,31 @@ function result() {
   const yf = yb.at(-1), af = g.v.p, yOk = yf > 50, aOk = g.v.c;
   const line = yf === 50 ? "Вы не решились." : yOk ? '<span class="ok">Вы узнали человека.</span>' : '<span class="no">Вы поверили машине.</span>';
   $("#gstat").textContent = `AM I AI? / ПАРТИЯ ${g.n} / ВЕРДИКТ`;
+  save(g, ab);
   S.classList.add("res");
   S.innerHTML = `<h3>Человеком был USER ${g.u}. ${line}</h3>
     <div class="vs"><div class="you"><span>вы верили человеку в конце</span><b>${yf}%</b></div>
     <div class="ai"><span>машина-судья верила человеку</span><b>${af}%</b>${aOk ? "" : "<span>и ошиблась</span>"}</div></div>
     <div class="chart">${svg(yb, ab)}<div class="lg"><span><i style="background:var(--red)"></i>вы</span><span><i style="background:var(--cy)"></i>машина-судья</span><span>выше середины — верите настоящему человеку</span></div></div>
+    <p id="crowd" class="dim" style="min-height:1.6em"></p>
     <p style="color:var(--ink)">Объяснение машины-судьи той ночью:</p>
     <div class="why">${mat(g.v.t)}</div>
     <div class="rounds">${g.r.map((r,j) => `<div><span>${j+1}</span><b>${esc(r[0])}</b><span style="color:var(--red)">${yb[j]}%</span><span style="color:var(--cy)">${ab[j] ?? "–"}%</span></div>`).join("")}</div>
     <div class="cta"><button class="btn r" id="again">Ещё партия</button><button class="btn o" id="toarch">Эта партия в архиве</button></div>`;
   $("#again").onclick = () => { S.classList.remove("res"); open(); };
   $("#toarch").onclick = () => { S.classList.remove("res"); close(); show(g.n, true); };
+}
+
+// ---- anonymous record of this verdict: game number and slider positions only
+const SRV = "https://am-i-ai.ivan-ninenko.workers.dev";
+let t0 = 0;
+async function save(g, ab) {
+  const body = { night: "2026-12-05", game: g.n, human: g.u, lang: g.l, you, ai: ab, ms: t0 ? Date.now() - t0 : null };
+  try { await fetch(SRV + "/api/judge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); } catch (e) {}
+  try {
+    const st = await fetch(SRV + "/api/judge/stats?night=2026-12-05").then(r => r.json());
+    if (st.n >= 5 && $("#crowd")) $("#crowd").textContent = `Посетители сайта узнали человека в ${Math.round(100 * st.correct / st.n)}% партий (${st.n} решений). Машина-судья той ночью — в 74%.`;
+  } catch (e) {}
 }
 
 function svg(a, b) {
