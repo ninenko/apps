@@ -212,7 +212,9 @@ KINDS OF QUESTIONS (use several different kinds in a game, never the same kind t
 These examples show the style. Never reuse them word for word; invent new ones every game.
 
 HOW TO BUILD THE GAME
-- From round 2 on, build on the answers: take a theme or a word from an earlier answer and dig deeper, or probe a contradiction. Phrase it so it makes sense to both participants.
+- From round 2 on, the program tells you at the end where this question's topic comes from: one participant's answers, or a fresh topic. Follow it. When you build on an answer, take a theme or a word from it and dig deeper, or probe a contradiction, phrased so it makes sense to both participants.
+- If either participant refused a topic, said they have never done it or don't know it, or answered with nothing, drop that topic: do not build the next question on it.
+- Never stay on one topic for more than two rounds in a row.
 - Every question is ONE neutral question for both participants. Never address USER 1 or USER 2, never name or quote one participant, never ask something only one of them can answer.
 - Arc: rounds 1-2 light and playful; rounds 3-8 dig, alternating warm and prickly; the last 2 rounds are the boldest and most direct.
 
@@ -847,11 +849,40 @@ function pickFirstQuestion() {
 function beginRound(question, ms, source) {
   const n = sess.rounds.filter(r => r.revealed).length + 1;
   const round = { n, question, question_source: source, asked_at: new Date().toISOString(), guesser_ms: ms, human: null, ai: null };
+  if (sess._nextTopic && source === "guesser") { round.topic_source = sess._nextTopic; delete sess._nextTopic; }
   sess.rounds.push(round);
   startPretender(round);
   draft = ""; keys = []; firstKeyAt = null; roundStart = Date.now();
   busy = "typing"; render(); armIdle();
   saveSession();
+}
+
+// Where the judge takes the next question's topic from. Without this it mostly followed the AI, whose answers
+// give richer hooks (night 1: 33 of 47 follow-up questions built on the AI, 14 on the human).
+function weakAnswer(t) {
+  const h = String(t || "").trim();
+  return !h || RX_REFUSE.test(h.replace(/[.!?)(]+$/, "")) || !/\p{L}{2,}/u.test(h) || /(.)\1{4,}/u.test(h) || /^(никогда|не был|не была|не пробовал|не пробовала|never)/i.test(h);
+}
+function topicInstruction(doneCount) {
+  if (doneCount === 0) return "";
+  const done = sess.rounds.filter(r => r.revealed);
+  const last = done.at(-1);
+  const user = (who) => (who === "human" ? (sess.labels.human === "A" ? 1 : 2) : (sess.labels.human === "A" ? 2 : 1));
+  const used = done.map(r => r.topic_source).filter(Boolean);
+  const lastTwoBuilt = used.length >= 2 && used.slice(-2).every(x => x !== "new");
+  const counts = { 1: used.filter(x => x === "user1").length, 2: used.filter(x => x === "user2").length };
+  let src;
+  if (lastTwoBuilt || weakAnswer(last.human?.text) && weakAnswer(last.ai?.text) || Math.random() < 1 / 3) src = "new";
+  else {
+    let n = counts[1] === counts[2] ? (Math.random() < 0.5 ? 1 : 2) : (counts[1] < counts[2] ? 1 : 2);
+    const lastOf = (k) => (k === user("human") ? last.human?.text : last.ai?.text);
+    if (weakAnswer(lastOf(n))) n = n === 1 ? 2 : 1;
+    src = weakAnswer(lastOf(n)) ? "new" : "user" + n;
+  }
+  sess._nextTopic = src;
+  return src === "new"
+    ? "\n\nTOPIC FOR THIS QUESTION: start a fresh topic, not related to the answers so far."
+    : `\n\nTOPIC FOR THIS QUESTION: build it on something ${src === "user1" ? "USER 1" : "USER 2"} said (best their last answer). It is still one neutral question for both participants: never name or quote ${src === "user1" ? "USER 1" : "USER 2"}.`;
 }
 
 async function askGuesser() {
@@ -863,7 +894,7 @@ async function askGuesser() {
   const base = fill(S.guesserPrompt, {
     language: T[lang].langName, transcript: guesserTranscript(),
     round: Math.min(doneCount + 1, sess.total), rounds: sess.total
-  });
+  }) + (final ? "" : topicInstruction(doneCount));
   const task = final
     ? `\n\nAll ${sess.total} rounds are done. Give your final verdict. Reply with only a JSON object: {"thinks_human": "USER 1" or "USER 2", "confidence": a number from 50 to 100 (how sure you are that this one is the human), "reason": "one or two sentences in ${T[lang].langName} explaining your decision. Talk ABOUT the participants in the third person and always call them exactly USER 1 and USER 2 (never letters, never \"you\")."}`
     : `\n\nReply with only a JSON object: {"thinks_human": "USER 1" or "USER 2", "confidence": a number from 50 to 100 (how sure you are that this one is the human), "note": "a few words in English on why", "question": "your next question, in ${T[lang].langName}"}` +
