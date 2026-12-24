@@ -350,6 +350,21 @@ h2{max-width:1564px}
 .flow:has(~ .flow .tm.on){opacity:0}
 .org img{mix-blend-mode:normal}
 .link-row.over{flex-direction:column;align-items:flex-start;gap:20px}.link-row.over u{white-space:nowrap}
+.flow{top:128px}
+.flow:has(~ .flow .f.on){opacity:0}
+.flow{overflow:visible;clip-path:inset(0 0 0 0)}
+.flow:has(.intro){clip-path:inset(-70px 0 0 0)}
+.intro{position:absolute;left:0;right:0;top:-68px;height:708px;z-index:3;pointer-events:none;transform:none;transition:none!important}
+.intro .big{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;text-align:center;opacity:0;transform-origin:50% 4%}
+.intro .big b{font:700 170px/1 var(--f-hand);color:var(--pen)}
+.intro .big span{font-size:74px;line-height:1.25;font-weight:600}
+.intro .sm{position:absolute;left:0;right:0;top:0;height:68px;display:grid;place-items:center;background:#fff;border-bottom:2px dashed var(--pen-soft);font:700 42px/1 var(--f-hand);color:var(--pen);opacity:0}
+.intro.on .big{animation:ib 3.5s ease forwards}
+.intro.on .sm{animation:is .5s ease 3.1s forwards}
+@keyframes ib{0%{opacity:0;transform:scale(1.08)}12%{opacity:1;transform:none}76%{opacity:1;transform:none;background:#fff}100%{opacity:0;transform:scale(.24)}}
+@keyframes is{to{opacity:1}}
+.gap{display:none}
+@media (prefers-reduced-motion:reduce){.intro .sm{opacity:1}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -410,10 +425,10 @@ h2{max-width:1564px}
   </div>
 </section>
 
-<section class="slide" data-title="1 · ИИ-ассистенты" data-gap="2400" data-sec="180">
+<section class="slide" data-title="1 · ИИ-ассистенты" data-gap="2100" data-sec="180">
   <div class="kicker">Пример 1 · то, что уже есть</div>
   <h2 style="font-size:70px">ИИ-ассистенты, которых <mark>собрали учителя</mark></h2>
-  <div class="talk"><div class="hd"><i></i><span>Ученики и ассистенты</span></div><div class="flow"><div class="tm sep f"><div><p>Kaniso · английский, село Букара</p></div></div><div class="tm kid f"><div><p>I like крупные update for mobile games</p></div></div><div class="tm bot f"><div><p>I like big updates for mobile games</p></div></div><div class="tm bot f"><div><p>I liked a big update yesterday... допиши продолжение сам.</p></div></div><div class="tm kid f"><div><p>Если я быстро сделаю уроки, вернусь. И мы продолжим учиться новому.</p></div></div><div class="tm bot f"><div><p>Я никуда не исчезну.</p></div></div><div class="tm sep f"><div><p>ученик всё время писал как «Аноним», а потом:</p></div></div><div class="tm kid f"><div><p>Этим Анонимом был Арген.</p></div></div><div class="tm bot f"><div><p>Ого, приятно познакомиться по-настоящему, Арген.</p></div></div></div><div class="flow"><div class="tm sep f"><div><p>Aila · английский, 5 класс</p></div></div><div class="tm kid f"><div><p>▇▇▇▇▇ 🤬</p></div></div><div class="tm bot f"><div><p>Я понимаю, что ты сейчас шутишь или злишься. Но такие слова — обидные и очень грубые. На уроке мы так не говорим.</p></div></div><div class="tm kid f"><div><p>Давай вместе материться?</p></div></div><div class="tm bot f"><div><p>Нет, ругаться вместе я не буду. Это как на уроке с учителем — есть границы.</p></div></div><div class="tm bot f"><div><p>This is stupid. I am really angry. I don’t like this.</p></div></div></div><div class="flow"><div class="tm sep f"><div><p>Кум-Арык · история, 8 класс</p></div></div><div class="tm bot f"><div><p>Кыргызстан сүйлөй алса эмне деп сүйлөмөк?<small>Что сказал бы Кыргызстан, если бы мог говорить?</small></p></div></div><div class="tm kid f"><div><p>Кээде чарчайм, көп нерсени көтөрүп келем<small>Я иногда устаю, я несу так много</small></p></div></div></div></div>
+  <div class="talk"><div class="hd"><i></i><span>Ученики и ассистенты</span></div><div class="flow"><div class="intro f"><div class="big"><b>Село Букара</b><span>английский язык</span><span>8–10 классы</span></div><div class="sm">Село Букара · английский язык, 8–10 классы</div></div><i class="f gap"></i><div class="tm kid f"><div><p>I like крупные update for mobile games</p></div></div><div class="tm bot f"><div><p>I like big updates for mobile games</p></div></div><div class="tm bot f"><div><p>I liked a big update yesterday... допиши продолжение сам.</p></div></div><div class="tm kid f"><div><p>Если я быстро сделаю уроки, вернусь. И мы продолжим учиться новому.</p></div></div><div class="tm bot f"><div><p>Я никуда не исчезну.</p></div></div><div class="tm sep f"><div><p>ученик всё время писал как «Аноним», а потом:</p></div></div><div class="tm kid f"><div><p>Этим Анонимом был Арген.</p></div></div><div class="tm bot f"><div><p>Ого, приятно познакомиться по-настоящему, Арген.</p></div></div></div><div class="flow"><div class="intro f"><div class="big"><b>Город Орловка</b><span>английский язык</span><span>5 класс</span></div><div class="sm">Город Орловка · английский язык, 5 класс</div></div><i class="f gap"></i><div class="tm kid f"><div><p>▇▇▇▇▇ 🤬</p></div></div><div class="tm bot f"><div><p>Я понимаю, что ты сейчас шутишь или злишься. Но такие слова — обидные и очень грубые. На уроке мы так не говорим.</p></div></div><div class="tm kid f"><div><p>Давай вместе материться?</p></div></div><div class="tm bot f"><div><p>Нет, ругаться вместе я не буду. Это как на уроке с учителем — есть границы.</p></div></div><div class="tm bot f"><div><p>This is stupid. I am really angry. I don’t like this.</p></div></div></div><div class="flow"><div class="intro f"><div class="big"><b>Село Кум-Арык</b><span>история</span><span>8 класс</span></div><div class="sm">Село Кум-Арык · история, 8 класс</div></div><i class="f gap"></i><div class="tm bot f"><div><p>Кыргызстан сүйлөй алса эмне деп сүйлөмөк?<small>Что сказал бы Кыргызстан, если бы мог говорить?</small></p></div></div><div class="tm kid f"><div><p>Кээде чарчайм, көп нерсени көтөрүп келем<small>Я иногда устаю, я несу так много</small></p></div></div></div></div>
   <div class="side" style="top:290px">
     <div class="cap" style="position:static;margin-bottom:26px">25–26 учебный год:</div>
     <div class="big3"><b>22</b><span>ассистента<br>создано</span></div>
