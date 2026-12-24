@@ -365,6 +365,16 @@ h2{max-width:1564px}
 @keyframes is{to{opacity:1}}
 .gap{display:none}
 @media (prefers-reduced-motion:reduce){.intro .sm{opacity:1}}
+.race{position:absolute;left:216px;top:400px;width:900px;display:grid;gap:50px}
+.lane b{display:block;font:700 76px/1 var(--f-hand);color:var(--pen);margin-bottom:14px}.lane b.r{color:#c0392b}
+.lane .tr{position:relative;height:120px;border-bottom:5px solid var(--ink);overflow:hidden}
+.lane i{position:absolute;left:0;bottom:4px;font-style:normal;font-size:92px;line-height:1}
+.fast{transform:rotate(45deg)}
+.slide.active .fast{animation:fst 1.1s linear infinite}
+.slow{transform:scaleX(-1)}
+.slide.active .slow{animation:slw 60s linear forwards}
+@keyframes fst{from{transform:translateX(-120px) rotate(45deg)}to{transform:translateX(920px) rotate(45deg)}}
+@keyframes slw{from{transform:translateX(0) scaleX(-1)}to{transform:translateX(200px) scaleX(-1)}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -598,24 +608,20 @@ h2{max-width:1564px}
   <div class="cap f" style="left:216px;top:880px;font-size:64px">Сначала записать правило, потом автоматизировать</div>
 </section>
 
-<section class="slide" data-title="Проблема 2: требования" data-sec="120">
+<section class="slide" data-title="Проблема 2: стандарты" data-sec="120">
   <div class="kicker warnk">Проблема 2</div>
-  <h2>Требования меняются <mark>намного медленнее</mark>, чем ИИ</h2>
-  <svg class="abs" style="left:216px;top:390px;width:900px;height:460px" viewBox="0 0 900 460" role="img" aria-label="Схема: линия ИИ быстро растёт, линия требований почти не меняется">
-    <path d="M20 10V430H880" fill="none" stroke="#15233e" stroke-width="4" stroke-linecap="round"/>
-    <path class="draw" pathLength="1" d="M20 410C260 400 470 350 600 240S760 70 790 30" fill="none" stroke="#2b4fa6" stroke-width="12" stroke-linecap="round"/>
-    <path class="draw" pathLength="1" d="M20 415H330V395H640V375H860" fill="none" stroke="#c0392b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="620" y="60" text-anchor="end" font-family="Caveat" font-weight="700" font-size="64" fill="#2b4fa6">ИИ</text>
-    <text x="860" y="345" text-anchor="end" font-family="Caveat" font-weight="700" font-size="54" fill="#c0392b">требования</text>
-  </svg>
+  <h2>Стандарты меняются <mark>намного медленнее</mark>, чем ИИ</h2>
+  <div class="race">
+    <div class="lane"><b>ИИ</b><div class="tr"><i class="fast">🚀</i></div></div>
+    <div class="lane"><b class="r">Стандарты</b><div class="tr"><i class="slow">🐌</i></div></div>
+  </div>
   <ul class="pts" style="left:1200px;top:400px;width:590px">
     <li class="f">Поурочные планы</li>
     <li class="f">Учебники</li>
-    <li class="f">Требования министерства</li>
+    <li class="f">Стандарты министерства</li>
     <li class="f">Их надо <b>уменьшать, а не увеличивать</b>, чтобы учителя могли пробовать</li>
   </ul>
   <div class="cap f" style="left:216px;top:886px;font-size:80px">Сейчас нужны эксперименты</div>
-  <div class="src" style="left:auto;text-align:right">схема, не данные</div>
 </section>
 
 <section class="slide" data-title="Во что я верю" data-sec="75">
