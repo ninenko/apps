@@ -84,6 +84,7 @@ HTML public/
 
 | Файл | Ссылка |
 |------|--------|
+| ai-v-shkolah-kyrgyzstana-luwo-2027.html | https://ninenko.github.io/apps/lectures/ai-v-shkolah-kyrgyzstana-luwo-2027.html |
 | api-slides.html | https://ninenko.github.io/apps/lectures/api-slides.html |
 | game_mechanics_slides_v3.html | https://ninenko.github.io/apps/lectures/game_mechanics_slides_v3.html |
 | new_school_slides.html | https://ninenko.github.io/apps/lectures/new_school_slides.html |
